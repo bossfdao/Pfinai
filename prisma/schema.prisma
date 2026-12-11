@@ -1,0 +1,117 @@
+// PFin AI — 多租戶（multi-tenant）資料庫結構
+// 每間經紀公司係一個 Organization，底下有自己嘅 User／Insurer／Product／Upload，
+// 唔同 Organization 之間資料完全獨立。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // 建議用 Supabase 或 Neon 嘅 Postgres connection string
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER   // 公司負責人／平台管理員
+  ADMIN   // 公司內部管理員
+  AGENT   // 業務員（日常用 AI建議書／AI助手）
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+model Organization {
+  id                   String        @id @default(cuid())
+  name                 String
+  createdAt            DateTime      @default(now())
+  stripeCustomerId     String?       @unique
+  subscriptionStatus   SubscriptionStatus @default(TRIALING)
+  subscriptionPlan     String?       // 例如 "starter" / "pro"
+  users                User[]
+  insurers             Insurer[]
+  products             Product[]
+  uploads              UploadRecord[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  name           String?
+  passwordHash   String?      // 用 email/密碼登入先需要；OAuth登入可以留空
+  role           Role         @default(AGENT)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  accounts       Account[]    // NextAuth OAuth 帳戶連結（Google／Microsoft等）
+  sessions       Session[]
+  createdAt      DateTime     @default(now())
+}
+
+// 以下兩個 model 係 NextAuth 官方要求嘅標準表，唔使改
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Insurer {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  category       String       // 例如：香港持牌保險公司／百慕達離岸／銀行系／其他
+  notes          String?
+  createdAt      DateTime     @default(now())
+  products       Product[]
+}
+
+model Product {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  insurerId      String
+  insurer        Insurer      @relation(fields: [insurerId], references: [id])
+  name           String
+  category       String       // 儲蓄分紅／萬用壽險／終身壽險／定期壽險／醫療危疾／其他
+  currency       String?
+  notes          String?
+  createdAt      DateTime     @default(now())
+}
+
+model UploadRecord {
+  id               String       @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  fileName         String
+  fileUrl          String       // 存喺 S3 / Supabase Storage 嘅檔案連結
+  kind             String
+  status           String       @default("uploaded") // uploaded / classified / applied
+  suggestedInsurer String?
+  suggestedCategory String?
+  confidence       Int?
+  reason           String?
+  createdAt        DateTime     @default(now())
+}
