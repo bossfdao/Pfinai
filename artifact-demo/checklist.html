@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>PFin AI 建議書資料清單</title>
+<style>
+  :root{
+    --bg:#0E1B14; --surface:#16261C; --surface-2:#1D2E22; --border:rgba(255,255,255,.08);
+    --ink:#ECE8DD; --ink-dim:#A9BDAF; --ink-faint:#71897A;
+    --gold:#C9A869; --gold-dim:rgba(201,168,105,.16);
+    --green:#5BA37E; --font-display:Georgia,'Noto Serif HK',serif; --font-body:-apple-system,'PingFang HK','Microsoft JhengHei',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); padding:28px 16px 60px;}
+  .wrap{max-width:760px; margin:0 auto;}
+  header{margin-bottom:22px;}
+  .eyebrow{font-size:12px; letter-spacing:1.5px; color:var(--gold); text-transform:uppercase; margin-bottom:6px;}
+  h1{font-family:var(--font-display); font-size:26px; margin:0 0 8px; color:var(--ink);}
+  .sub{font-size:13.5px; color:var(--ink-dim); line-height:1.6; margin:0;}
+  .sticky-bar{position:sticky; top:0; z-index:10; background:var(--bg); padding:12px 0; margin-bottom:10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .counter{font-size:13px; color:var(--ink-dim);}
+  .counter b{color:var(--gold); font-family:var(--font-display); font-size:16px;}
+  .actions{display:flex; gap:8px;}
+  button{font-family:var(--font-body); font-size:12.5px; border-radius:8px; padding:8px 14px; cursor:pointer; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); transition:.15s;}
+  button:hover{border-color:var(--gold);}
+  button.primary{background:var(--gold); color:#1A1206; border-color:var(--gold); font-weight:600;}
+  button.primary:hover{opacity:.9;}
+  .cat{margin:22px 0 0;}
+  .cat-head{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .cat-head .num{width:22px; height:22px; border-radius:6px; background:var(--gold-dim); color:var(--gold); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0;}
+  .cat-head h2{font-size:15px; margin:0; color:var(--ink);}
+  .cat-head .sel-all{font-size:11px; color:var(--ink-faint); cursor:pointer; margin-left:auto; text-decoration:underline; text-underline-offset:2px;}
+  .items{background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden;}
+  label.item{display:flex; align-items:flex-start; gap:11px; padding:11px 14px; border-bottom:1px solid var(--border); cursor:pointer; font-size:13px; line-height:1.5; color:var(--ink-dim);}
+  label.item:last-child{border-bottom:none;}
+  label.item:hover{background:var(--surface-2);}
+  label.item input{margin-top:2px; width:16px; height:16px; accent-color:var(--gold); flex-shrink:0; cursor:pointer;}
+  label.item.checked{color:var(--ink);}
+  label.item .note{display:block; font-size:11.5px; color:var(--ink-faint); margin-top:2px;}
+  .toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--gold); color:#1A1206; padding:10px 20px; border-radius:30px; font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .25s; z-index:50;}
+  .toast.show{opacity:1;}
+  #output{display:none; margin-top:24px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; font-size:12.5px; color:var(--ink-dim); white-space:pre-wrap; line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">PFin AI · 保費融資建議書</div>
+    <h1>資料清單勾選表</h1>
+    <p class="sub">請剔選需要納入建議書嘅資料項目，完成後按「複製已選清單」，將結果貼返去對話框，我哋就逐項補充實際數字。</p>
+  </header>
+
+  <div class="sticky-bar">
+    <div class="counter">已選 <b id="selCount">0</b> / <span id="totalCount">0</span> 項</div>
+    <div class="actions">
+      <button id="btnAll">全選</button>
+      <button id="btnNone">全部取消</button>
+      <button class="primary" id="btnCopy">複製已選清單</button>
+    </div>
+  </div>
+
+  <div id="categories"></div>
+  <div id="output"></div>
+</div>
+<div class="toast" id="toast">已複製到剪貼簿</div>
+
+<script>
+var DATA = [
+  { title:"客戶／投保人資料", items:[
+    "投保人姓名、年齡、性別、國籍、居住地/稅務居籍",
+    "受保人資料（如與投保人不同人）",
+    "受益人安排（姓名、關係、分配比例）",
+    "資金來源／財富來源（AML/KYC 聲明）",
+    "客戶風險承受能力級別、投資目標（傳承／增值／避稅／資產保護）",
+    "客戶現有其他資產／負債概況（用作評估整體槓桿承受力）"
+  ]},
+  { title:"保險公司及保單產品資料", items:[
+    "保險公司名稱、評級（AM Best／S&P／Moody's）、註冊地",
+    "產品名稱、產品類型（萬用壽險UL／終身壽險Whole Life／儲蓄分紅Par）",
+    "保單貨幣、繳費方式（單繳／年繳）、實際供款年期",
+    "保證現金價值表（逐年）",
+    "非保證現金價值表（逐年，樂觀/中等/悲觀情景）",
+    "保證身故賠償 及 非保證（紅利增值）身故賠償",
+    "退保費用／附加費用年期表（早年退保罰則）",
+    "保單貸款條款（Policy Loan 利率，與銀行融資利率分開）",
+    "貨幣兌換安排（保單貨幣 vs 融資貨幣是否一致）"
+  ]},
+  { title:"保費融資／銀行貸款資料", items:[
+    "貸款銀行／財務機構名稱",
+    "初始貸款成數（LTV）、維持貸款成數上限",
+    "貸款利率基準（3個月SOFR／HIBOR + 加碼%）、浮息／定息",
+    "還款方式（只還息／利息滾存／到期一筆清）、貸款年期",
+    "首期自付金額、貸款貨幣",
+    "追加保證金機制（Margin Call 觸發LTV%、通知期、補倉安排）",
+    "保單質押／轉讓安排（Assignment to Bank）",
+    "銀行相關費用（安排費、年費、提前還款罰息）",
+    "銀行提前收回貸款（Recall）嘅觸發條件"
+  ]},
+  { title:"現金流／回報分析數據", items:[
+    "逐年保費／貸款利息現金流出",
+    "逐年保單現金價值、退保價值",
+    "槓桿倍數（保額 vs 自付資金）",
+    "兩種方案IRR比較（保證／非保證）",
+    "盈虧平衡利率分析",
+    "利率敏感度分析（±5% 情景）"
+  ]},
+  { title:"風險及合規披露", items:[
+    "匯率風險（保單貨幣與客戶本幣不同）",
+    "利率風險（浮息上升）",
+    "信貸／銀行收回貸款風險",
+    "保單非保證部分跑輸假設嘅風險",
+    "流動性風險（保單早年退保蝕錢）",
+    "稅務考慮（遺產稅、贈與稅、CRS/FATCA申報）",
+    "保監局／SFC相關披露字句"
+  ]},
+  { title:"顧問／機構及文件資料", items:[
+    "持牌人姓名、牌照編號、所屬機構",
+    "建議書編號、版本、製作日期、資料更新日期",
+    "免責聲明條款"
+  ]}
+];
+
+var root = document.getElementById('categories');
+var total = 0;
+DATA.forEach(function(cat, ci){
+  total += cat.items.length;
+  var catEl = document.createElement('div');
+  catEl.className = 'cat';
+  var head = document.createElement('div');
+  head.className = 'cat-head';
+  head.innerHTML = '<div class="num">'+(ci+1)+'</div><h2>'+cat.title+'</h2><span class="sel-all" data-cat="'+ci+'">本欄全選/取消</span>';
+  catEl.appendChild(head);
+  var box = document.createElement('div');
+  box.className = 'items';
+  cat.items.forEach(function(text, ii){
+    var lab = document.createElement('label');
+    lab.className = 'item';
+    lab.innerHTML = '<input type="checkbox" data-cat="'+ci+'" data-i="'+ii+'"><span>'+text+'</span>';
+    box.appendChild(lab);
+  });
+  catEl.appendChild(box);
+  root.appendChild(catEl);
+});
+document.getElementById('totalCount').textContent = total;
+
+function updateCount(){
+  var n = document.querySelectorAll('#categories input[type=checkbox]:checked').length;
+  document.getElementById('selCount').textContent = n;
+}
+root.addEventListener('change', function(e){
+  if(e.target.matches('input[type=checkbox]')){
+    e.target.closest('label').classList.toggle('checked', e.target.checked);
+    updateCount();
+  }
+});
+root.addEventListener('click', function(e){
+  if(e.target.matches('.sel-all')){
+    var ci = e.target.dataset.cat;
+    var boxes = document.querySelectorAll('input[data-cat="'+ci+'"]');
+    var allChecked = Array.prototype.every.call(boxes, function(b){ return b.checked; });
+    boxes.forEach(function(b){ b.checked = !allChecked; b.closest('label').classList.toggle('checked', b.checked); });
+    updateCount();
+  }
+});
+document.getElementById('btnAll').addEventListener('click', function(){
+  document.querySelectorAll('#categories input[type=checkbox]').forEach(function(b){ b.checked = true; b.closest('label').classList.add('checked'); });
+  updateCount();
+});
+document.getElementById('btnNone').addEventListener('click', function(){
+  document.querySelectorAll('#categories input[type=checkbox]').forEach(function(b){ b.checked = false; b.closest('label').classList.remove('checked'); });
+  updateCount();
+});
+document.getElementById('btnCopy').addEventListener('click', function(){
+  var lines = [];
+  DATA.forEach(function(cat, ci){
+    var picked = [];
+    cat.items.forEach(function(text, ii){
+      var box = document.querySelector('input[data-cat="'+ci+'"][data-i="'+ii+'"]');
+      if(box && box.checked) picked.push('- '+text);
+    });
+    if(picked.length){
+      lines.push('【'+cat.title+'】');
+      lines.push.apply(lines, picked);
+      lines.push('');
+    }
+  });
+  var text = lines.length ? lines.join('\n').trim() : '（未有剔選任何項目）';
+  var out = document.getElementById('output');
+  out.style.display = 'block';
+  out.textContent = text;
+  var ok = false;
+  try{
+    navigator.clipboard.writeText(text).then(function(){ showToast(); }).catch(function(){ showToast('無法自動複製，請手動選取以下文字'); });
+    ok = true;
+  }catch(e){}
+  if(!ok) showToast('無法自動複製，請手動選取以下文字');
+});
+function showToast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg || '已複製到剪貼簿';
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+</script>
+</body>
+</html>
