@@ -26,6 +26,8 @@ export type IllustrationExtraction = {
   insurerName: string | null;
   productName: string | null;
   policyCurrency: string | null;
+  premiumPaymentMode: "single" | "annual" | null;
+  singlePremiumAmount: number | null;
   annualPremium: number | null;
   premiumTermYears: number | null;
   faceAmount: number | null;
@@ -42,9 +44,15 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
   "insurerName": "保險公司名稱，例如：友邦保險／保誠／宏利 等",
   "productName": "產品名稱",
   "policyCurrency": "保單貨幣，例如：USD／HKD／RMB",
-  "annualPremium": 數字（年繳保費金額，唔好帶貨幣符號）,
-  "premiumTermYears": 數字（供款年期，例如5代表5年供款期）,
-  "faceAmount": 數字（投保時身故賠償額／保額）,
+  "premiumPaymentMode": "\"single\"或\"annual\"。文件入面如果見到「整付保費」「躉繳」「一筆過」「Single Premium」等字眼，
+    即係single；如果見到「保費供款年期：X年」「年繳」「Annual Premium」等，即係annual。
+    呢個欄位好重要，保費融資嘅客戶大部分都係single（一筆過俾一大筆保費），千祈唔好估錯。",
+  "singlePremiumAmount": 數字或null（premiumPaymentMode=\"single\"先至填，即係一筆過繳付嘅保費總額，
+    通常稱為「投保時整付保費」「躉繳保費」）,
+  "annualPremium": 數字或null（premiumPaymentMode=\"annual\"先至填，即係每年要繳嘅保費金額）,
+  "premiumTermYears": 數字或null（premiumPaymentMode=\"annual\"先至填，即係供款年期有幾多年；
+    如果文件寫「整付保費」／「躉繳」就填null，唔好填1）,
+  "faceAmount": 數字（投保時身故賠償額／保額，通常稱為「投保時基本金額」或「投保時保額」）,
   "yearlyData": [
     {
       "year": 數字（保單年度，第1年=1）,
@@ -60,9 +68,17 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
 }
 
 重要原則：
-1. yearlyData盡量抽取文件入面列出嘅每一個保單年度（通常第1年到第20年，或者到65/100歲），唔好自己砌造／估計冇列出嘅年度數字。
-2. 如果同一份文件有「保證」同「保證+非保證」兩套現金價值表，兩個都抽取（分別落guaranteedCashValue / totalCashValue）。
-3. 淨係回答JSON本身，第一個字符必須係"{"，最後一個字符必須係"}"。`;
+1. 好多保單計劃書入面會有兩種年度數據表：(a)「摘要」表——通常只列第1,2,3,4,5,10,15,20,25,30年等
+   跳躍式嘅年度；(b)「詳細說明」表——通常喺文件後段，列晒由第1年到第X年（或者到65/100歲）每一個
+   連續年度。請務必優先揀「詳細說明」嗰份連續逐年嘅表格嚟抽取yearlyData，唔好淨係用摘要表，
+   因為融資利息計算需要連續每一年嘅數字，跳躍式年度會令計算錯誤。如果真係搵唔到逐年詳細表，
+   先至用摘要表，並喺extractionNotes講明「只搵到摘要表，年度唔連續」。
+2. 退保發還金額（或「退保發還總額」）嗰張表通常分三欄：「保證金額」、「非保證金額（終期紅利）」、「總額」——
+   分別對應guaranteedCashValue／nonGuaranteedCashValue／totalCashValue三個欄位，三者關係通常係
+   guaranteedCashValue + nonGuaranteedCashValue = totalCashValue，請盡量三個都填，唔好淨係填總額。
+3. 如果文件有悲觀/樂觀情景(pessimistic/optimistic scenario)嘅額外表，呢次抽取淨係用「現時假設」(中間/原本)嗰套數字，
+   唔好用悲觀或樂觀情景嘅數字。
+4. 淨係回答JSON本身，第一個字符必須係"{"，最後一個字符必須係"}"。`;
 
 export async function extractIllustrationFromPdf(params: {
   pdfBase64: string;

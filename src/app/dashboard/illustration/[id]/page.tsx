@@ -21,15 +21,19 @@ export default async function IllustrationDetailPage({ params }: { params: { id:
   if (!item) notFound();
 
   const yearlyData = (item.yearlyData as unknown as IllustrationYearRow[]) || [];
-  const effect =
-    item.annualPremium && item.premiumTermYears
-      ? computePfEffect(yearlyData, {
-          annualPremium: item.annualPremium,
-          premiumTermYears: item.premiumTermYears,
-          financingRatio: item.financingRatio ?? 0.8,
-          referenceRate: item.referenceRate ?? 0.055
-        })
-      : [];
+  const mode = (item.premiumPaymentMode as "single" | "annual") ?? "single";
+  const hasEnoughData =
+    mode === "single" ? !!item.singlePremiumAmount : !!(item.annualPremium && item.premiumTermYears);
+  const effect = hasEnoughData
+    ? computePfEffect(yearlyData, {
+        premiumPaymentMode: mode,
+        singlePremiumAmount: item.singlePremiumAmount,
+        annualPremium: item.annualPremium,
+        premiumTermYears: item.premiumTermYears,
+        financingRatio: item.financingRatio ?? 0.8,
+        referenceRate: item.referenceRate ?? 0.055
+      })
+    : [];
 
   return (
     <main style={{ maxWidth: 1080, margin: "0 auto", padding: "48px 24px" }}>
@@ -44,9 +48,15 @@ export default async function IllustrationDetailPage({ params }: { params: { id:
         <p style={{ color: "#8E7A52", fontSize: 12, marginTop: 8 }}>AI備註：{item.extractionNotes}</p>
       )}
 
-      <div style={{ display: "flex", gap: 32, marginTop: 20, fontSize: 13, color: "#A9BDAF" }}>
-        <div>年繳保費：<b style={{ color: "#F3DFAE" }}>{fmt(item.annualPremium)}</b></div>
-        <div>供款年期：<b style={{ color: "#F3DFAE" }}>{item.premiumTermYears ?? "—"} 年</b></div>
+      <div style={{ display: "flex", gap: 32, marginTop: 20, fontSize: 13, color: "#A9BDAF", flexWrap: "wrap" }}>
+        {mode === "single" ? (
+          <div>躉繳保費總額：<b style={{ color: "#F3DFAE" }}>{fmt(item.singlePremiumAmount)}</b>（整付保費）</div>
+        ) : (
+          <>
+            <div>年繳保費：<b style={{ color: "#F3DFAE" }}>{fmt(item.annualPremium)}</b></div>
+            <div>供款年期：<b style={{ color: "#F3DFAE" }}>{item.premiumTermYears ?? "—"} 年</b></div>
+          </>
+        )}
         <div>投保時保額：<b style={{ color: "#F3DFAE" }}>{fmt(item.faceAmount)}</b></div>
       </div>
 

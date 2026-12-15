@@ -15,15 +15,19 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   if (!item) return NextResponse.json({ error: "搵唔到呢個case" }, { status: 404 });
 
   const yearlyData = (item.yearlyData as any[]) || [];
-  const effect =
-    item.annualPremium && item.premiumTermYears
-      ? computePfEffect(yearlyData, {
-          annualPremium: item.annualPremium,
-          premiumTermYears: item.premiumTermYears,
-          financingRatio: item.financingRatio ?? 0.8,
-          referenceRate: item.referenceRate ?? 0.055
-        })
-      : [];
+  const mode = (item.premiumPaymentMode as "single" | "annual") ?? "single";
+  const hasEnoughData =
+    mode === "single" ? !!item.singlePremiumAmount : !!(item.annualPremium && item.premiumTermYears);
+  const effect = hasEnoughData
+    ? computePfEffect(yearlyData, {
+        premiumPaymentMode: mode,
+        singlePremiumAmount: item.singlePremiumAmount,
+        annualPremium: item.annualPremium,
+        premiumTermYears: item.premiumTermYears,
+        financingRatio: item.financingRatio ?? 0.8,
+        referenceRate: item.referenceRate ?? 0.055
+      })
+    : [];
 
   return NextResponse.json({ case: item, effect });
 }
@@ -45,6 +49,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     "insurerName",
     "productName",
     "policyCurrency",
+    "premiumPaymentMode",
+    "singlePremiumAmount",
     "annualPremium",
     "premiumTermYears",
     "faceAmount",

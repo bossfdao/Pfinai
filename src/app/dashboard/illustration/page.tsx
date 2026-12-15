@@ -10,6 +10,8 @@ type CaseRow = {
   insurerName: string | null;
   productName: string | null;
   policyCurrency: string | null;
+  premiumPaymentMode: string | null;
+  singlePremiumAmount: number | null;
   annualPremium: number | null;
   status: string;
   createdAt: Date;
@@ -55,7 +57,7 @@ export default async function IllustrationListPage() {
             <th style={{ padding: 8 }}>客戶代號</th>
             <th>保險公司／產品</th>
             <th>貨幣</th>
-            <th>年繳保費</th>
+            <th>保費</th>
             <th>狀態</th>
             <th>上載日期</th>
           </tr>
@@ -72,7 +74,15 @@ export default async function IllustrationListPage() {
                 {c.insurerName || "—"} {c.productName ? `／${c.productName}` : ""}
               </td>
               <td>{c.policyCurrency || "—"}</td>
-              <td>{c.annualPremium ? c.annualPremium.toLocaleString() : "—"}</td>
+              <td>
+                {c.premiumPaymentMode === "annual"
+                  ? c.annualPremium
+                    ? `${c.annualPremium.toLocaleString()}／年`
+                    : "—"
+                  : c.singlePremiumAmount
+                  ? `${c.singlePremiumAmount.toLocaleString()}（躉繳）`
+                  : "—"}
+              </td>
               <td>
                 {c.status === "extracted" && "待核對"}
                 {c.status === "reviewed" && "已核對"}

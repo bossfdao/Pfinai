@@ -62,6 +62,8 @@ export async function POST(req: Request) {
         insurerName: extraction.insurerName,
         productName: extraction.productName,
         policyCurrency: extraction.policyCurrency ?? "USD",
+        premiumPaymentMode: extraction.premiumPaymentMode ?? "single",
+        singlePremiumAmount: extraction.singlePremiumAmount,
         annualPremium: extraction.annualPremium,
         premiumTermYears: extraction.premiumTermYears,
         faceAmount: extraction.faceAmount,

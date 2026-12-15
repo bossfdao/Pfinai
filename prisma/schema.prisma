@@ -133,8 +133,12 @@ model IllustrationCase {
   insurerName       String?
   productName       String?
   policyCurrency    String?       @default("USD")
-  annualPremium     Float?
-  premiumTermYears  Int?
+
+  // 繳付方式：single＝躉繳/整付保費（一筆過，保費融資最常見嘅情況）；annual＝年繳
+  premiumPaymentMode String?      @default("single")
+  singlePremiumAmount Float?      // premiumPaymentMode=single 時用：一筆過保費金額
+  annualPremium     Float?        // premiumPaymentMode=annual 時用：每年保費
+  premiumTermYears  Int?          // premiumPaymentMode=annual 時用：供款年期
   faceAmount        Float?        // 保額／身故賠償額（投保時）
 
   // 融資假設（業務員可以之後喺AI建議書畫面調整，呢度存最初建議值）
