@@ -35,6 +35,7 @@ model Organization {
   insurers             Insurer[]
   products             Product[]
   uploads              UploadRecord[]
+  illustrationCases    IllustrationCase[]
 }
 
 model User {
@@ -114,4 +115,39 @@ model UploadRecord {
   confidence       Int?
   reason           String?
   createdAt        DateTime     @default(now())
+  illustrationCase IllustrationCase?
+}
+
+// ---- AI抽單：業務員上載保險計劃書(illustration) → AI抽取關鍵數字 → 呢個model存抽取結果 ----
+// 呢個係成個產品最核心嘅功能：將「人手睇PDF抄數」變成「AI自動讀、業務員只需核對」
+model IllustrationCase {
+  id                String        @id @default(cuid())
+  organizationId    String
+  organization      Organization  @relation(fields: [organizationId], references: [id])
+  uploadRecordId    String?       @unique
+  uploadRecord      UploadRecord? @relation(fields: [uploadRecordId], references: [id])
+
+  // 業務員可以用代號／稱呼，唔需要存真實客戶姓名/身份證等敏感個人資料
+  clientLabel       String?
+
+  insurerName       String?
+  productName       String?
+  policyCurrency    String?       @default("USD")
+  annualPremium     Float?
+  premiumTermYears  Int?
+  faceAmount        Float?        // 保額／身故賠償額（投保時）
+
+  // 融資假設（業務員可以之後喺AI建議書畫面調整，呢度存最初建議值）
+  financingRatio    Float?        @default(0.8)   // 融資成數，例如0.8 = 80%
+  referenceRate     Float?        @default(0.055) // 參考年利率，例如0.055 = 5.5%
+
+  // 逐年數據：[{ year, age, guaranteedCashValue, nonGuaranteedCashValue, totalCashValue, deathBenefit }]
+  yearlyData        Json
+
+  rawExtraction     Json?         // AI原始抽取JSON（連同信心分數／來源頁碼），俾業務員核對用
+  extractionNotes   String?       // AI抽取時嘅備註，例如「第18頁保證現金價值表格」
+  status            String        @default("extracted") // extracted(待核對) / reviewed(已核對) / applied(已套用去建議書)
+
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 }

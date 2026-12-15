@@ -11,6 +11,10 @@
 - **Stripe 訂閱收費骨架**：建立 Checkout、處理 webhook 更新訂閱狀態
 - **保險公司／產品 CRUD API**：`/api/insurers`、`/api/products`（已做好公司資料隔離）
 - **基本頁面**：首頁、登入頁、後台 dashboard
+- **AI抽單（核心功能）**：`/dashboard/illustration` — 業務員上載保險公司嘅計劃書(illustration) PDF，
+  用Claude API自動抽取保證/非保證現金價值、保費、保單貨幣等逐年數據，存入`IllustrationCase`，
+  並即時試算融資後效益（貸款餘額、累積利息、逐年淨值），業務員核對後可標記為「已核對」。
+  需要喺`.env`填`ANTHROPIC_API_KEY`（去 https://console.anthropic.com 開戶、入Billing、攞key）。
 
 ## 你需要開嘅戶口（獨立於 Claude／Anthropic，全部用你自己個email）
 

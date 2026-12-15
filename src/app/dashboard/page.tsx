@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -20,6 +21,23 @@ export default async function DashboardPage() {
     <main style={{ maxWidth: 960, margin: "0 auto", padding: "48px 24px" }}>
       <h1 style={{ fontSize: 24 }}>後台管理</h1>
       <p style={{ color: "#A9BDAF" }}>歡迎返嚟，{session.user?.email}（角色：{(session.user as any).role}）</p>
+
+      <Link
+        href="/dashboard/illustration"
+        style={{
+          display: "inline-block",
+          marginTop: 16,
+          background: "#C9A869",
+          color: "#0B1510",
+          padding: "10px 20px",
+          borderRadius: 6,
+          fontSize: 14,
+          fontWeight: 600,
+          textDecoration: "none"
+        }}
+      >
+        → AI抽單：上載保單計劃書生成建議書
+      </Link>
 
       <h2 style={{ fontSize: 16, marginTop: 36, color: "#C9A869" }}>保險公司（{insurers.length}）</h2>
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10 }}>
