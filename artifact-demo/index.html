@@ -1852,22 +1852,32 @@
   .pfsum-overlay.open{display:flex;}
   .pfsum-close{background:transparent; border:none; color:var(--ink-faint); font-size:15px; cursor:pointer; padding:4px 6px; border-radius:6px; line-height:1;}
   .pfsum-close:hover{color:var(--gold); background:var(--gold-dim);}
-  .pfsum-result-shell{display:flex; flex-direction:column; width:100%; max-width:820px; max-height:94vh;}
-  .pfsum-result-toolbar{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
-  .pfsum-result-scroll{overflow:auto; display:flex; justify-content:center; padding-bottom:10px;}
+  .pfsum-result-shell{display:flex; flex-direction:column; width:100%; max-width:820px; max-height:94vh; min-height:0;}
+  .pfsum-result-toolbar{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex:none;}
+  /* flex:1加min-height:0先至確保呢層喺.pfsum-result-shell(max-height限高)入面可以正確縮埋、
+     再用overflow:auto滾動睇晒成張摘要——冇呢兩個屬性，flex子項預設唔會縮細過內容本身高度，
+     導致個overlay頂到爆出畫面，但入面又scroll唔到。
+     真正關鍵係align-items:flex-start：呢個flex row容器預設align-items係stretch，會將
+     入面個.pfsum-sheet（single flex item）強行拉到同呢層一樣高——配合.pfsum-sheet本身嘅
+     overflow:hidden，年度一多、摘要內容本身比呢層高，就會被silent咁裁走（唔係畀瀏覽器
+     偵測到overflow嚟scroll，而係摘要本身比"話你知"嘅高度仲矮，內容其實已經俾裁切咗），
+     所以之前即使加咗overflow:auto，scrollHeight同clientHeight永遠相等，滾唔到。 */
+  .pfsum-result-scroll{overflow-y:auto; overflow-x:hidden; display:flex; justify-content:center; align-items:flex-start; padding-bottom:10px; flex:1 1 auto; min-height:0;}
   .pfsum-sheet{border-radius:14px; overflow:hidden; box-shadow:0 30px 70px -20px rgba(0,0,0,.5); flex:none;}
 
   /* 摘要版面本身：跟返平台原本嘅底色主題（墨綠色深色底／白色底），版面大小略少於A4 */
-  .pfsum-dark,.pfsum-light{width:760px; min-height:600px; box-sizing:border-box; padding:50px 46px; font-family:var(--font-body); display:flex; flex-direction:column;}
+  .pfsum-dark,.pfsum-light{width:760px; min-height:600px; box-sizing:border-box; padding:50px 46px; font-family:var(--font-body); display:flex; flex-direction:column; overflow:hidden;}
   .pfsum-dark{background:linear-gradient(165deg,#0D2419,#050F0A); color:#D9D2C1;}
   .pfsum-light{background:#FFFFFF; color:#1C1C1C;}
-  .pfsum-eyebrow{font-size:11px; letter-spacing:3px; text-transform:uppercase; margin-bottom:18px;}
+  .pfsum-eyebrow{font-size:11px; letter-spacing:3px; text-transform:uppercase; margin-bottom:18px; overflow-wrap:break-word;}
   .pfsum-dark .pfsum-eyebrow{color:#8A9A80;}
   .pfsum-light .pfsum-eyebrow{color:#8A6D23;}
-  .pfsum-title{font-family:var(--font-display); font-size:27px; font-weight:500; letter-spacing:.3px;}
+  /* 客戶名／方案名長度唔固定，有機會冇空格嘅連續英文（例如英文全名）；加word-break確保
+     點都唔會打橫爆出張卡之外（之前冇呢個屬性，長文字會突出咗卡片右邊）。 */
+  .pfsum-title{font-family:var(--font-display); font-size:27px; font-weight:500; letter-spacing:.3px; overflow-wrap:break-word; word-break:break-word; max-width:100%;}
   .pfsum-dark .pfsum-title{color:#EFE8D6;}
   .pfsum-light .pfsum-title{color:#1C1C1C;}
-  .pfsum-sub{font-size:12.5px; margin-top:7px; letter-spacing:.3px;}
+  .pfsum-sub{font-size:12.5px; margin-top:7px; letter-spacing:.3px; overflow-wrap:break-word;}
   .pfsum-dark .pfsum-sub{color:#9FAC92;}
   .pfsum-light .pfsum-sub{color:#6B6B62;}
   .pfsum-hr{height:1px; margin:26px 0;}
@@ -1897,12 +1907,19 @@
   .pfsum-cmp-title{font-size:9.5px; font-weight:600; letter-spacing:.3px;}
   .pfsum-dark .pfsum-cmp-title{color:#9C9070;}
   .pfsum-light .pfsum-cmp-title{color:#8A6D23;}
-  .pfsum-cmp-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-top:8px; font-size:10.5px;}
+  /* 之前.pfsum-cmp-row係單行flex(label靠左、數值靠右)，.vv嗰邊有white-space:nowrap唔會縮，
+     結果窄欄（例如同時揀5個年度）入面個flex唯有將.l(標籤)逼到縮窄過自己內容——而中文標籤
+     （例如「淨回報」）嘅min-content闊度其實淨係一隻字咁闊，所以成個標籤就逐字咁斷行疊埋一堆。
+     改做：標籤獨立一行（永遠唔會窄過自己），數值另起一行、自己嘅.vv先至flex+wrap，
+     就算個案金額好長都唔會再逼爆標籤。 */
+  .pfsum-cmp-row{margin-top:9px; font-size:10.5px;}
+  .pfsum-cmp-row .l{margin-bottom:3px;}
   .pfsum-dark .pfsum-cmp-row .l{color:#9C9070;}
   .pfsum-light .pfsum-cmp-row .l{color:#6E5A35;}
-  .pfsum-cmp-row .vv{display:flex; align-items:baseline; gap:5px; font-family:var(--font-num); font-weight:700; white-space:nowrap;}
-  .pfsum-cmp-row .vv .before{font-weight:500; opacity:.6;}
+  .pfsum-cmp-row .vv{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 6px; font-family:var(--font-num); font-weight:700;}
+  .pfsum-cmp-row .vv .before{font-weight:500; opacity:.6; white-space:nowrap;}
   .pfsum-cmp-row .vv .arrow{opacity:.4; font-weight:400;}
+  .pfsum-cmp-row .vv .after{white-space:nowrap;}
   .pfsum-dark .pfsum-cmp-row .vv .before,.pfsum-dark .pfsum-cmp-row .vv .arrow{color:#CFC6AC;}
   .pfsum-light .pfsum-cmp-row .vv .before,.pfsum-light .pfsum-cmp-row .vv .arrow{color:#55554C;}
   .pfsum-dark .pfsum-cmp-row .vv .after{color:#E7C987;}

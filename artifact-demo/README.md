@@ -16,3 +16,21 @@
 呢份copy係由 claude.ai artifact 嗰邊手動同步過嚟，**唔係自動雙向同步**。
 每次喺 claude.ai 果邊改完個artifact，想備份返GitHub嘅話，淨係需要叫Claude
 「push個backup去github」，Claude就會將最新版 `index.html` 覆蓋呢度再commit。
+
+## 部署去自己嘅domain（靜態demo，5分鐘搞掂）
+
+呢份`index.html`係單一靜態檔案，冇後台、冇資料庫，所以唔使搞Next.js嗰套（`src/`入面個獨立平台），
+直接用靜態網站主機部署就得，步驟如下：
+
+1. 去 [vercel.com](https://vercel.com)，用你自己GitHub帳戶登入（免費）
+2. 右上角「Add New...」→「Project」→ Import `bossfdao/Pfinai` 呢個repo
+3. 入面有個「Root Directory」設定，撳「Edit」揀呢個`artifact-demo`資料夾（唔好揀repo root，
+   因為repo root係另一個Next.js project）
+4. Framework Preset揀「Other」（靜態HTML，唔使build command）→ 撳「Deploy」
+5. 幾十秒後會攞到一個`xxx.vercel.app`網址，先用呢個試下個demo正唔正常
+6. 買咗domain之後：Project→Settings→Domains→加你個domain，跟住Vercel會俾DNS指示
+   （通常係CNAME或A record）返去你個domain註冊商（GoDaddy/Namecheap/Cloudflare等）填返
+7. DNS通常幾分鐘到幾粒鐘生效，之後你個domain就會直接顯示呢個demo
+
+淨係用嚟做client pitching展示用，裏面全部都係模擬數據。日後真係要做埋真實功能
+（連真實保單/銀行資料、登入、多租戶），先至轉用`src/`入面嗰個Next.js獨立平台（見上面）。
