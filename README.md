@@ -14,7 +14,10 @@
 - **AI抽單（核心功能）**：`/dashboard/illustration` — 業務員上載保險公司嘅計劃書(illustration) PDF，
   用Claude API自動抽取保證/非保證現金價值、保費、保單貨幣等逐年數據，存入`IllustrationCase`，
   並即時試算融資後效益（貸款餘額、累積利息、逐年淨值），業務員核對後可標記為「已核對」。
+  支援躉繳（single premium）同年繳（annual premium）兩種保費結構。
   需要喺`.env`填`ANTHROPIC_API_KEY`（去 https://console.anthropic.com 開戶、入Billing、攞key）。
+- **`/setup`首次設定頁**：唔使寫code／唔使掂資料庫，喺瀏覽器填個表就可以建立你公司嘅第一個
+  管理員帳戶。用一次之後會自動鎖咗（資料庫已經有公司嘅話會拒絕）。
 
 ## 你需要開嘅戶口（獨立於 Claude／Anthropic，全部用你自己個email）
 
