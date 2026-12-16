@@ -5230,19 +5230,36 @@
   // 本頁「方式二：導入保險建議書」沿用緊嘅 {company, product, currency, premium, points} 格式，
   // points只保留同下面DEMO_ANCHORS固定錨點年度脗合嘅年份，其餘留返手動輸入（與原本本地
   // 關鍵字比對嘅漸進式降級精神一致，唔好因為部分年度冇data就全部放棄）。
+  // Gemini嘅responseMimeType:"application/json"理論上會輸出真正number，
+  // 但實測發現大份文件（幾十行年度數據）有時會將部分數字錯誤咁用string形式輸出
+  // （例如"year":"10"而唔係10），如果淨係用typeof===  'number'嚴格檢查，會靜靜雞
+  // drop咗一大截本身有嘅數據（只填到1個錨點年度嘅bug就係呢度）。呢個helper將
+  // string／number都盡量轉做number，順手剝走逗號／貨幣符號，轉唔到先至當null。
+  function coerceNum(v){
+    if(typeof v === 'number' && isFinite(v)) return v;
+    if(typeof v === 'string'){
+      var cleaned = v.replace(/[,，\s]/g,'').replace(/^(HK\$|US\$|RMB|HKD|USD|CNH|\$)/i,'');
+      var n = parseFloat(cleaned);
+      if(!isNaN(n) && isFinite(n)) return n;
+    }
+    return null;
+  }
   function illustrationExtractionToFields(ex){
-    var premium = (typeof ex.singlePremiumAmount === 'number' ? ex.singlePremiumAmount :
-                   (typeof ex.annualPremium === 'number' ? ex.annualPremium : null));
+    var premium = coerceNum(ex.singlePremiumAmount);
+    if(premium === null) premium = coerceNum(ex.annualPremium);
     var points = {};
     if(Array.isArray(ex.yearlyData)){
       ex.yearlyData.forEach(function(row){
-        if(!row || typeof row.year !== 'number') return;
-        if(DEMO_ANCHORS.indexOf(row.year) === -1) return; // 只帶入頁面固定錨點年度，其餘年度留返manual輸入
+        if(!row) return;
+        var yr = coerceNum(row.year);
+        if(yr === null) return;
+        yr = Math.round(yr);
+        if(DEMO_ANCHORS.indexOf(yr) === -1) return; // 只帶入頁面固定錨點年度，其餘年度留返manual輸入
         var p = {};
-        if(typeof row.guaranteedCashValue === 'number') p.cvGuar = row.guaranteedCashValue;
-        if(typeof row.nonGuaranteedCashValue === 'number') p.bonus = row.nonGuaranteedCashValue;
-        if(typeof row.deathBenefit === 'number') p.dbGuar = row.deathBenefit;
-        if(Object.keys(p).length) points[row.year] = p;
+        var guar = coerceNum(row.guaranteedCashValue); if(guar !== null) p.cvGuar = guar;
+        var bonus = coerceNum(row.nonGuaranteedCashValue); if(bonus !== null) p.bonus = bonus;
+        var db = coerceNum(row.deathBenefit); if(db !== null) p.dbGuar = db;
+        if(Object.keys(p).length) points[yr] = p;
       });
     }
     return {

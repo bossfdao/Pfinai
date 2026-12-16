@@ -93,7 +93,27 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
    guaranteedCashValue + nonGuaranteedCashValue = totalCashValue，請盡量三個都填，唔好淨係填總額。
 3. 如果文件有悲觀/樂觀情景(pessimistic/optimistic scenario)嘅額外表，呢次抽取淨係用「現時假設」(中間/原本)嗰套數字，
    唔好用悲觀或樂觀情景嘅數字。
-4. 淨係回答JSON本身，第一個字符必須係"{"，最後一個字符必須係"}"。`;
+4. 【保費 vs 保額／身故賠償 —— 好容易混淆，請格外小心】singlePremiumAmount（一筆過保費）同faceAmount
+   （投保額／身故賠償額）係完全唔同嘅兩件事，唔可以混淆：
+   - 一筆過保費通常喺文件封面／保單資料摘要頁，以一個「獨立、只出現一次」嘅數字顯示，標題通常係
+     「投保時整付保費」「躉繳保費」「Single Premium」「Total Premium Paid」。
+   - 身故賠償額／保額通常喺逐年數據表入面以「一欄重複出現喺每一行、數值通常保持不變或者好少變動」
+     嘅形式出現，標題通常係「投保時基本金額」「保障額」「身故賠償」「Face Amount」「Sum Insured」「Death Benefit」。
+   - 如果你見到一個數字喺逐年表入面每一行都重複出現（例如由第1年到第30年都係同一個數值），
+     呢個幾乎肯定係身故賠償額／保額，應該填去yearlyData入面each row嘅deathBenefit，
+     或者（如果成份文件淨係得呢一個固定金額、冇另外獨立嘅保費數字）填去faceAmount，
+     千祈唔好將呢個重複出現嘅表格內數字當做singlePremiumAmount！
+   - 一筆過保費請務必去文件封面／保單資料頁搵嗰個「只出現一次」嘅獨立數字，如果搵唔到清晰獨立
+     嘅保費數字，寧願將singlePremiumAmount填null並喺extractionNotes講明「搵唔到獨立嘅保費數字，
+     懷疑逐年表入面嗰個重複數字係保額而唔係保費」，都好過亂咁將保額數字當保費填錯。
+5. 【yearlyData必須盡量齊全，唔可以偷懶淨係填一兩年】如果文件有逐年詳細表（例如列晒第1年到第30年，
+   甚至附加按「投保時年齡」(ANB/Attained Age)標示嘅額外行），請將表入面見到嘅每一行都放落yearlyData
+   陣列，唔好淨係抽第一行或者隨便抽幾行就當完成。如果表格有幾十行，都要逐行抽晒，呢個係呢個產品
+   最核心嘅功能，寧願答案長啲都好過漏晒大部分年度數據。
+6. yearlyData入面嘅"year"必須係真正嘅JSON number（例如1、10、30），唔可以係字串（唔可以係"1"、"10"），
+   其他數字欄位（guaranteedCashValue／nonGuaranteedCashValue／totalCashValue／deathBenefit／
+   singlePremiumAmount／annualPremium／faceAmount）都必須係真正number，唔可以加引號變成字串。
+7. 淨係回答JSON本身，第一個字符必須係"{"，最後一個字符必須係"}"。`;
 
 export async function extractIllustrationFromPdf(params: {
   pdfBase64: string;
