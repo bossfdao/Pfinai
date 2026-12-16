@@ -657,6 +657,7 @@
   .kb-item .ft{font-size:11px; color:var(--ink-faint);}
   .kb-stage{font-size:11px; padding:3px 10px; border-radius:999px; font-weight:600; white-space:nowrap;}
   .kb-stage.up{background:rgba(92,141,179,.15); color:var(--blue);}
+  .kb-stage.warn{background:rgba(209,163,59,.18); color:var(--amber); border:1px solid rgba(209,163,59,.35);}
   .kb-stage.ai{background:rgba(209,163,59,.15); color:var(--amber);}
   .kb-stage.done{background:rgba(91,163,126,.15); color:var(--green);}
   .kb-stage.err{background:rgba(194,91,82,.15); color:var(--red);}
@@ -1299,6 +1300,7 @@
   .kb-item-top{display:flex; align-items:center; justify-content:space-between; gap:12px;}
   .kb-stage{font-size:11px; padding:3px 10px; border-radius:999px; font-weight:600;}
   .kb-stage.up{background:rgba(92,141,179,.15); color:var(--blue);}
+  .kb-stage.warn{background:rgba(209,163,59,.18); color:var(--amber); border:1px solid rgba(209,163,59,.35);}
   .kb-stage.ai{background:rgba(209,163,59,.15); color:var(--amber);}
   .kb-stage.done{background:rgba(91,163,126,.15); color:var(--green);}
   .kb-stage.err{background:rgba(194,91,82,.15); color:var(--red);}
@@ -5342,26 +5344,29 @@
       div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage ai">AI 正在讀取建議書…</span>';
       var fields = null;
       var usedAi = false;
+      var aiErrMsg = '';
       try{
         fields = await aiExtractIllustration(file);
         usedAi = true;
       }catch(aiErr){
-        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage up">AI暫時無法使用，改用本地關鍵字比對…</span>';
+        aiErrMsg = (aiErr && aiErr.message) ? String(aiErr.message) : '未知錯誤';
+        console.warn('AI抽取失敗，降級用本地關鍵字比對：', aiErr);
+        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage warn">⚠ AI暫時無法使用，改用本地關鍵字比對…</span>';
         var text = '';
         try{
           text = await extractPdfText(file);
         }catch(e){
-          div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">讀取PDF失敗</span>';
+          div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">✗ 讀取PDF失敗</span>';
           var errEl = document.createElement('div'); errEl.className='kb-classify';
-          errEl.textContent = '讀取PDF失敗：'+((e&&e.message)||'未知錯誤')+'（可能是掃描圖片PDF，沒有文字圖層）。請手動輸入下面欄位，或返回上一步改用「手動輸入」。';
+          errEl.textContent = '讀取PDF失敗：'+((e&&e.message)||'未知錯誤')+'（可能是掃描圖片PDF，沒有文字圖層）。AI原因：'+aiErrMsg+'。請手動輸入下面欄位，或返回上一步改用「手動輸入」。';
           div.appendChild(errEl);
           showResult({ currency:null, premium:null, points:{} }, false);
           return;
         }
         if(!text || text.trim().length < 30){
-          div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">文字內容不足</span>';
+          div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">✗ 文字內容不足</span>';
           var errEl2 = document.createElement('div'); errEl2.className='kb-classify';
-          errEl2.textContent = '這份PDF未能擷取到足夠文字內容（可能是掃描圖片，沒有文字圖層）。請手動核對／輸入下面欄位。';
+          errEl2.textContent = '這份PDF未能擷取到足夠文字內容（可能是掃描圖片，沒有文字圖層）。AI原因：'+aiErrMsg+'。請手動核對／輸入下面欄位。';
           div.appendChild(errEl2);
           showResult({ currency:null, premium:null, points:{} }, false);
           return;
@@ -5370,11 +5375,14 @@
         usedAi = false;
       }
 
-      div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage done">已完成</span>';
       var okEl = document.createElement('div'); okEl.className='kb-classify';
-      okEl.textContent = usedAi
-        ? 'AI 已成功讀取並抽取資料，建議核對後繼續。'
-        : '本地關鍵字比對（AI暫時無法使用，請稍後再試或手動輸入）。';
+      if(usedAi){
+        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage done">✓ AI已成功讀取</span>';
+        okEl.textContent = 'AI 已成功讀取並抽取資料，建議核對後繼續。';
+      }else{
+        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage warn">⚠ 本地比對（AI暫停）</span>';
+        okEl.innerHTML = '本地關鍵字比對（AI暫時無法使用，請稍後再試或手動輸入）。<span style="color:var(--ink-faint);">原因：'+escHtml(aiErrMsg)+'</span>';
+      }
       div.appendChild(okEl);
       showResult(fields, usedAi);
     }
