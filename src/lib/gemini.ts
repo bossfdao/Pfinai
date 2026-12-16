@@ -44,8 +44,8 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
 
 輸出格式必須完全符合以下JSON schema（唔識/搵唔到嘅欄位用null，數字欄位唔好含貨幣符號或逗號）：
 {
-  "insurerName": "保險公司名稱，例如：友邦保險／保誠／宏利 等",
-  "productName": "產品名稱",
+  "insurerName": "保險公司名稱（必須係好短嘅公司全名，千祈唔好係一整段文字）",
+  "productName": "產品名稱（必須係好短嘅計劃名稱，千祈唔好係一整段文字）",
   "policyCurrency": "保單貨幣，例如：USD／HKD／RMB",
   "premiumPaymentMode": "\"single\"或\"annual\"。文件入面如果見到「整付保費」「躉繳」「一筆過」「Single Premium」等字眼，
     即係single；如果見到「保費供款年期：X年」「年繳」「Annual Premium」等，即係annual。
@@ -69,6 +69,18 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
   "confidence": "high"／"medium"／"low"（你對呢次抽取準確度嘅信心）,
   "extractionNotes": "簡短備註，例如邊幾頁有核心數據表、有冇睇唔清楚嘅地方，方便業務員人手核對"
 }
+
+【insurerName／productName 格式要求 —— 非常重要，請務必遵守】
+呢兩個欄位只可以係保險公司／產品嘅簡短名稱本身，唔可以係句子、唔可以係一整段文字、
+唔可以係免責聲明或者頁首頁尾嘅版權字句。正確例子：
+  - insurerName: "友邦保險（國際）有限公司"
+  - productName: "「財富傳承」終身壽險計劃"
+呢兩個名通常得幾個字到十幾個字長，連埋括號都好少超過30個中文字／60個英文字符。
+如果你喺文件入面搵到嘅係一整段文字、免責聲明或者頁首頁尾嘅版權字句，果條唔係保險公司
+名稱或者產品名稱，請搵返文件封面／保單資料頁入面嗰個簡短嘅公司全名／計劃名稱。
+如果你打算填入去呢兩個欄位嘅文字長過上述長度限制，你幾乎肯定係搵錯咗地方，請返去文件
+入面再搵清楚嗰個簡短名稱；如果真係搵唔到乾淨嘅簡短名稱，就填null，並喺extractionNotes
+講明搵唔到。
 
 重要原則：
 1. 好多保單計劃書入面會有兩種年度數據表：(a)「摘要」表——通常只列第1,2,3,4,5,10,15,20,25,30年等
@@ -131,5 +143,30 @@ export async function extractIllustrationFromPdf(params: {
   }
 
   if (!Array.isArray(parsed.yearlyData)) parsed.yearlyData = [];
+
+  // 防禦性檢查：insurerName／productName 唔應該係一大段文字。
+  // 就算prompt已經強調，都要喺code層面做多一重保險，
+  // 唔好畀downstream UI直接顯示一段爛數據做標題。
+  const MAX_NAME_LENGTH = 80;
+  const notes: string[] = [];
+  (["insurerName", "productName"] as const).forEach((field) => {
+    const value = parsed[field];
+    if (typeof value === "string") {
+      const looksLikeGarbage =
+        value.length > MAX_NAME_LENGTH || /[\r\n]/.test(value);
+      if (looksLikeGarbage) {
+        parsed[field] = null;
+        notes.push(
+          `${field === "insurerName" ? "保險公司" : "產品"}名稱欄位疑似抽取錯誤（內容過長），請人手核對並填寫`
+        );
+      }
+    }
+  });
+  if (notes.length > 0) {
+    parsed.extractionNotes = parsed.extractionNotes
+      ? `${parsed.extractionNotes}；${notes.join("；")}`
+      : notes.join("；");
+  }
+
   return parsed;
 }

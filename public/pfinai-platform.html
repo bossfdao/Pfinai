@@ -3990,12 +3990,15 @@
     anchorYears.forEach(function(y){ YR_CV_MID[y] = YR_CV_GUAR[y]+YR_BONUS[y]; YR_DB_MID[y] = YR_DB_GUAR[y]+YR_BONUS[y]; });
 
     YR_LTV = CASE.bank.ltv || DEMO_LTV;
-    YR_L = Math.round(YR_P * YR_LTV);
-    YR_E = YR_P - YR_L;
     YR_R = (typeof CASE.bank.rate === 'number') ? CASE.bank.rate : DEMO_R;
     if(typeof ANG2_LTV !== 'undefined') ANG2_LOAN = +(ANG2_LTV * yrInterp(YR_CV_MID,1)).toFixed(2);
 
-    // 新版保費融資效益分析：貸款金額改以Day1退保價值做基礎（不是總保費）
+    // 貸款金額＝LTV% × 保單Day1／第1年保證現金價值（而不是LTV% × 總保費）——
+    // 保費融資嘅本質係客戶先全數俾晒保費，然後銀行先至以「保單現金價值」做抵押批出貸款，
+    // 唔係以「保費」做抵押批出貸款，所以LTV必須乘現金價值，唔係乘保費。
+    // 如果保單利益說明書明確分開列出「保單發出首天退保價值」（Day1，與第1年年結現金價值唔同一個概念），
+    // 就優先用嗰個數字；一般嚟講兩者會相同，所以未特別填寫就fallback用第1年（年結）保證+非保證現金
+    // 價值總和做估算。
     NEW_DAY1_SV = (typeof CASE.insurer.day1SurrenderValue === 'number' && !isNaN(CASE.insurer.day1SurrenderValue))
       ? CASE.insurer.day1SurrenderValue
       : yrInterp(YR_CV_MID, 1); // 未特別填寫Day1退保價值，就fallback用第1年退保總值做估算
@@ -4003,6 +4006,14 @@
     NEW_DOWN = YR_P - NEW_LOAN;
     NEW_FEE  = (typeof CASE.bank.feeOneOff === 'number' && !isNaN(CASE.bank.feeOneOff)) ? CASE.bank.feeOneOff : 0;
     NEW_DAY1_DB = yrInterp(YR_DB_MID, 1);
+
+    // YR_L／YR_E（貸款本金／自付首期）是全站（現金流對比圖、情景回報對比、利率敏感度、
+    // 統一總表「人壽槓桿／資金效益」等）共用嘅基礎數字，必須同上面NEW_LOAN／NEW_DOWN
+    // 用同一套「Day1現金價值 × LTV」邏輯，唔可以再用「總保費 × LTV」（舊bug：曾經獨立
+    // 用YR_P×YR_LTV計算，導致KPI卡顯示嘅貸款金額同圖表／總表入面實際用嚟計利息、
+    // 槓桿、現金流嘅貸款金額唔一致，兩者都話自己啱，但只有Day1現金價值嗰個先係啱）。
+    YR_L = NEW_LOAN;
+    YR_E = NEW_DOWN;
 
     CUR_SYM = CUR_SYM_MAP[CASE.insurer.currency] || 'US$';
   }
