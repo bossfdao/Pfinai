@@ -5358,14 +5358,25 @@
       // 方式二首選：交俾真實Gemini AI讀取整份PDF（含逐年現金價值表），
       // 失敗（網絡/API/rate limit/非PDF等）先降級去本地pdf.js文字擷取＋關鍵字比對，
       // 確保業務員無論如何都仲有嘢用，唔會行到死路。
-      div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage ai">AI 正在讀取建議書…</span>';
+      div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage ai">AI 正在讀取建議書…（0秒）</span>';
+      // 顯示真實等待秒數，等用戶知道仲喺度運作緊，唔係卡死——大份文件可能要
+      // 一二十秒甚至更耐，淨係一句靜態文字好容易畀人以為壞咗。
+      var aiWaitStart = Date.now();
+      var aiWaitTimer = setInterval(function(){
+        var stageEl = div.querySelector('.kb-stage.ai');
+        if(!stageEl){ clearInterval(aiWaitTimer); return; }
+        var secs = Math.round((Date.now()-aiWaitStart)/1000);
+        stageEl.textContent = 'AI 正在讀取建議書…（'+secs+'秒'+(secs>15 ? '，大型文件需要耐啲，請繼續等候' : '')+'）';
+      }, 1000);
       var fields = null;
       var usedAi = false;
       var aiErrMsg = '';
       try{
         fields = await aiExtractIllustration(file);
         usedAi = true;
+        clearInterval(aiWaitTimer);
       }catch(aiErr){
+        clearInterval(aiWaitTimer);
         aiErrMsg = (aiErr && aiErr.message) ? String(aiErr.message) : '未知錯誤';
         console.warn('AI抽取失敗，降級用本地關鍵字比對：', aiErr);
         div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage warn">⚠ AI暫時無法使用，改用本地關鍵字比對…</span>';

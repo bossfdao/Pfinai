@@ -121,36 +121,68 @@ export async function extractIllustrationFromPdf(params: {
 }): Promise<IllustrationExtraction> {
   const client = getGeminiClient();
 
-  const response = await client.models.generateContent({
-    model: EXTRACTION_MODEL,
-    contents: [
-      {
-        role: "user",
-        parts: [
+  // Gemini（尤其新modelgemini-3.8-flash）有時會短暫回傳503 UNAVAILABLE
+  // （"model is currently experiencing high demand"）或者429 RESOURCE_EXHAUSTED，
+  // 呢啲都係暫時性問題，官方錯誤訊息本身都話"usually temporary"，所以加個簡單
+  // 重試機制（最多再試2次，短暫backoff），避免一次偶發嘅伺服器繁忙就即刻降級
+  // 去準確度差好多嘅本地關鍵字比對。Vercel function maxDuration=60秒，所以
+  // backoff時間要控制住，唔可以重試到撞成個function timeout。
+  function isRetryableError(err: unknown): boolean {
+    const msg = err instanceof Error ? err.message : String(err);
+    return /"code":\s*503|UNAVAILABLE|"code":\s*429|RESOURCE_EXHAUSTED|high demand/i.test(msg);
+  }
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  let response: Awaited<ReturnType<typeof client.models.generateContent>> | null = null;
+  let lastErr: unknown = null;
+  const backoffsMs = [1200, 2500];
+  for (let attempt = 0; attempt <= backoffsMs.length; attempt++) {
+    try {
+      response = await client.models.generateContent({
+        model: EXTRACTION_MODEL,
+        contents: [
           {
-            inlineData: {
-              mimeType: "application/pdf",
-              data: params.pdfBase64
-            }
-          },
-          {
-            text: `呢份文件叫「${params.fileName}」。請根據上面嘅system instruction抽取資料，只回答JSON。`
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: params.pdfBase64
+                }
+              },
+              {
+                text: `呢份文件叫「${params.fileName}」。請根據上面嘅system instruction抽取資料，只回答JSON。`
+              }
+            ]
           }
-        ]
+        ],
+        config: {
+          systemInstruction: EXTRACTION_SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          maxOutputTokens: 8000,
+          // gemini-3.8-flash 預設thinking level係"medium"，對於呢種「睇文件抽結構化資料」
+          // 嘅工作嚟講係殺雞用牛刀——會令單次call由幾秒拖到45秒甚至更耐，容易撞到前端/
+          // Vercel function timeout，令使用者誤以為「AI連唔到」而降級用返本地關鍵字比對。
+          // 呢個task唔需要多步推理，調低去"low"大幅減少thinking token、加快回應，
+          // 如果將來發現抽取準確度跌咗，可以先試"minimal"定返"low"再衡量。
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+        }
+      });
+      lastErr = null;
+      break; // 成功，跳出重試loop
+    } catch (err) {
+      lastErr = err;
+      const isLastAttempt = attempt === backoffsMs.length;
+      if (isLastAttempt || !isRetryableError(err)) {
+        throw err; // 唔係暫時性錯誤，或者已經試晒，直接拋出去畀上層處理
       }
-    ],
-    config: {
-      systemInstruction: EXTRACTION_SYSTEM_PROMPT,
-      responseMimeType: "application/json",
-      maxOutputTokens: 8000,
-      // gemini-3.8-flash 預設thinking level係"medium"，對於呢種「睇文件抽結構化資料」
-      // 嘅工作嚟講係殺雞用牛刀——會令單次call由幾秒拖到45秒甚至更耐，容易撞到前端/
-      // Vercel function timeout，令使用者誤以為「AI連唔到」而降級用返本地關鍵字比對。
-      // 呢個task唔需要多步推理，調低去"low"大幅減少thinking token、加快回應，
-      // 如果將來發現抽取準確度跌咗，可以先試"minimal"定返"low"再衡量。
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+      await sleep(backoffsMs[attempt]);
+      // 繼續下一次attempt
     }
-  });
+  }
+  if (!response) {
+    throw lastErr instanceof Error ? lastErr : new Error("AI call失敗，原因不明");
+  }
 
   const rawText = response.text ?? "";
 
