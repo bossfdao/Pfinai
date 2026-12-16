@@ -12,10 +12,10 @@
 - **保險公司／產品 CRUD API**：`/api/insurers`、`/api/products`（已做好公司資料隔離）
 - **基本頁面**：首頁、登入頁、後台 dashboard
 - **AI抽單（核心功能）**：`/dashboard/illustration` — 業務員上載保險公司嘅計劃書(illustration) PDF，
-  用Claude API自動抽取保證/非保證現金價值、保費、保單貨幣等逐年數據，存入`IllustrationCase`，
+  用Google Gemini API自動抽取保證/非保證現金價值、保費、保單貨幣等逐年數據，存入`IllustrationCase`，
   並即時試算融資後效益（貸款餘額、累積利息、逐年淨值），業務員核對後可標記為「已核對」。
   支援躉繳（single premium）同年繳（annual premium）兩種保費結構。
-  需要喺`.env`填`ANTHROPIC_API_KEY`（去 https://console.anthropic.com 開戶、入Billing、攞key）。
+  需要喺`.env`填`GEMINI_API_KEY`（去 https://aistudio.google.com/apikey 免費攞key）。
 - **`/setup`首次設定頁**：唔使寫code／唔使掂資料庫，喺瀏覽器填個表就可以建立你公司嘅第一個
   管理員帳戶。用一次之後會自動鎖咗（資料庫已經有公司嘅話會拒絕）。
 

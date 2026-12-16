@@ -1,16 +1,19 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
 
-// AI抽單用嘅Claude client。冇key嘅話喺呼叫嗰刻先拋error，
+// AI抽單用嘅Gemini client。冇key嘅話喺呼叫嗰刻先拋error，
 // 等開發者清楚知道係.env未填，唔會啟動app就直接死。
-export function getAnthropicClient() {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+export function getGeminiClient() {
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "未設定 ANTHROPIC_API_KEY：去 https://console.anthropic.com 開戶、入Billing、攞一條API key，填落.env"
+      "未設定 GEMINI_API_KEY：去 https://aistudio.google.com/apikey 免費攞一條API key，填落.env"
     );
   }
-  return new Anthropic({ apiKey });
+  return new GoogleGenAI({ apiKey });
 }
+
+// 用嚟讀PDF/做結構化抽取嘅模型：Gemini穩定版多模態模型，支援PDF文件理解+JSON structured output
+const EXTRACTION_MODEL = "gemini-3.8-flash";
 
 // AI建議書需要嘅逐年數據結構
 export type IllustrationYearRow = {
@@ -84,35 +87,34 @@ export async function extractIllustrationFromPdf(params: {
   pdfBase64: string;
   fileName: string;
 }): Promise<IllustrationExtraction> {
-  const client = getAnthropicClient();
+  const client = getGeminiClient();
 
-  const response = await client.messages.create({
-    model: "claude-sonnet-5",
-    max_tokens: 8000,
-    system: EXTRACTION_SYSTEM_PROMPT,
-    messages: [
+  const response = await client.models.generateContent({
+    model: EXTRACTION_MODEL,
+    contents: [
       {
         role: "user",
-        content: [
+        parts: [
           {
-            type: "document",
-            source: {
-              type: "base64",
-              media_type: "application/pdf",
+            inlineData: {
+              mimeType: "application/pdf",
               data: params.pdfBase64
             }
           },
           {
-            type: "text",
             text: `呢份文件叫「${params.fileName}」。請根據上面嘅system instruction抽取資料，只回答JSON。`
           }
         ]
       }
-    ]
+    ],
+    config: {
+      systemInstruction: EXTRACTION_SYSTEM_PROMPT,
+      responseMimeType: "application/json",
+      maxOutputTokens: 8000
+    }
   });
 
-  const textBlock = response.content.find((b) => b.type === "text");
-  const rawText = textBlock && "text" in textBlock ? textBlock.text : "";
+  const rawText = response.text ?? "";
 
   const jsonStart = rawText.indexOf("{");
   const jsonEnd = rawText.lastIndexOf("}");

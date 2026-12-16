@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { extractIllustrationFromPdf } from "@/lib/anthropic";
+import { extractIllustrationFromPdf } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const maxDuration = 60; // AI讀PDF可能要行耐啲，Vercel Hobby plan上限10s，Pro plan可以設到60s
