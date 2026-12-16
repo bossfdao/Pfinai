@@ -31,38 +31,56 @@ export default function AssumptionsForm({
   }
 
   return (
-    <div className="card card--tight" style={{ display: "flex", gap: 24, alignItems: "flex-end", flexWrap: "wrap", marginTop: 20 }}>
-      <div className="field" style={{ marginBottom: 0 }}>
-        <label>融資成數</label>
+    <div
+      style={{
+        display: "flex",
+        gap: 24,
+        alignItems: "flex-end",
+        flexWrap: "wrap",
+        background: "#0D2419",
+        border: "1px solid #223",
+        borderRadius: 8,
+        padding: 20,
+        marginTop: 20
+      }}
+    >
+      <div>
+        <label style={{ display: "block", fontSize: 12, color: "#A9BDAF", marginBottom: 4 }}>融資成數</label>
         <input
-          className="input"
           type="number"
           step={0.05}
           min={0}
           max={1}
           value={ratio}
           onChange={(e) => setRatio(parseFloat(e.target.value))}
-          style={{ width: 100 }}
+          style={{ width: 100, padding: "8px 10px", borderRadius: 6, border: "1px solid #2A3A30", background: "#06110C", color: "#EDEAE0" }}
         />
       </div>
-      <div className="field" style={{ marginBottom: 0 }}>
-        <label>參考年利率</label>
+      <div>
+        <label style={{ display: "block", fontSize: 12, color: "#A9BDAF", marginBottom: 4 }}>參考年利率</label>
         <input
-          className="input"
           type="number"
           step={0.001}
           min={0}
           max={0.3}
           value={rate}
           onChange={(e) => setRate(parseFloat(e.target.value))}
-          style={{ width: 100 }}
+          style={{ width: 100, padding: "8px 10px", borderRadius: 6, border: "1px solid #2A3A30", background: "#06110C", color: "#EDEAE0" }}
         />
       </div>
-      <button onClick={() => save()} disabled={saving} className="btn btn-ghost btn-sm">
+      <button
+        onClick={() => save()}
+        disabled={saving}
+        style={{ background: "#153524", color: "#F3DFAE", border: "1px solid #C9A869", borderRadius: 6, padding: "8px 18px", fontSize: 13, cursor: "pointer" }}
+      >
         重新計算
       </button>
       {status === "extracted" && (
-        <button onClick={() => save({ status: "reviewed" })} disabled={saving} className="btn btn-gold btn-sm">
+        <button
+          onClick={() => save({ status: "reviewed" })}
+          disabled={saving}
+          style={{ background: "#C9A869", color: "#0B1510", border: "none", borderRadius: 6, padding: "8px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+        >
           確認核對無誤
         </button>
       )}

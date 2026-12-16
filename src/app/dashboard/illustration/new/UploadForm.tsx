@@ -39,34 +39,57 @@ export default function UploadForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="field">
-        <label>客戶代號（選填，例如「客戶A」，請勿填寫真實姓名／身份證等個人資料）</label>
-        <input
-          className="input"
-          value={clientLabel}
-          onChange={(e) => setClientLabel(e.target.value)}
-          placeholder="客戶A"
-        />
-      </div>
+    <form onSubmit={handleSubmit} style={{ marginTop: 28, maxWidth: 480 }}>
+      <label style={{ display: "block", fontSize: 13, color: "#A9BDAF", marginBottom: 6 }}>
+        客戶代號（選填，例如「客戶A」，請勿填寫真實姓名／身份證等個人資料）
+      </label>
+      <input
+        value={clientLabel}
+        onChange={(e) => setClientLabel(e.target.value)}
+        placeholder="客戶A"
+        style={{
+          width: "100%",
+          padding: "10px 12px",
+          borderRadius: 6,
+          border: "1px solid #2A3A30",
+          background: "#0D2419",
+          color: "#EDEAE0",
+          marginBottom: 20
+        }}
+      />
 
-      <div className="field">
-        <label>保險公司計劃書 PDF（上限20MB）</label>
-        <input
-          type="file"
-          accept="application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          style={{ color: "var(--ink)" }}
-        />
-      </div>
+      <label style={{ display: "block", fontSize: 13, color: "#A9BDAF", marginBottom: 6 }}>
+        保險公司計劃書 PDF（上限20MB）
+      </label>
+      <input
+        type="file"
+        accept="application/pdf"
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        style={{ color: "#EDEAE0", marginBottom: 20 }}
+      />
 
-      {error && <p className="error-text" style={{ marginBottom: 16 }}>{error}</p>}
+      {error && (
+        <p style={{ color: "#C25B52", fontSize: 13, marginBottom: 16 }}>{error}</p>
+      )}
 
-      <button type="submit" disabled={loading} className="btn btn-gold">
+      <button
+        type="submit"
+        disabled={loading}
+        style={{
+          background: loading ? "#6E5A35" : "#C9A869",
+          color: "#0B1510",
+          padding: "10px 24px",
+          borderRadius: 6,
+          fontSize: 14,
+          fontWeight: 600,
+          border: "none",
+          cursor: loading ? "default" : "pointer"
+        }}
+      >
         {loading ? "AI讀緊PDF，大約需時10-30秒…" : "開始AI抽取"}
       </button>
 
-      <p className="notice" style={{ marginTop: 20, lineHeight: 1.6 }}>
+      <p style={{ color: "#71897A", fontSize: 12, marginTop: 20, lineHeight: 1.6 }}>
         抽取完成後，業務員仍需核對AI讀取嘅數字是否同原文件一致先可以對外使用。
         本平台資料及計算結果僅供參考，實際條款以保險公司及銀行最終確認為準。
       </p>

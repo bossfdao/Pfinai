@@ -15,54 +15,35 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="page-shell page-shell--narrow">
-      <div className="eyebrow">PFin AI</div>
-      <h1 className="page-title" style={{ marginBottom: 28 }}>
-        登入 <span className="gold-text">保費融資智能平台</span>
-      </h1>
+    <main style={{ maxWidth: 380, margin: "0 auto", padding: "80px 24px" }}>
+      <h1 style={{ fontSize: 22, marginBottom: 24 }}>登入 PFin AI</h1>
 
-      <div className="card">
-        <form onSubmit={handleCredentialsLogin}>
-          <div className="field">
-            <label>電郵</label>
-            <input
-              className="input"
-              type="email"
-              placeholder="你的登入電郵"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label>密碼</label>
-            <input
-              className="input"
-              type="password"
-              placeholder="密碼"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          {error && <p className="error-text" style={{ marginBottom: 14 }}>{error}</p>}
-          <button type="submit" className="btn btn-gold btn-block">
-            用電郵登入
-          </button>
-        </form>
-
-        <div style={{ margin: "20px 0", textAlign: "center", color: "var(--ink-faint)", fontSize: 12 }}>
-          或者
-        </div>
-
-        <button
-          onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-          className="btn btn-white btn-block"
-        >
-          用 Google 登入
+      <form onSubmit={handleCredentialsLogin} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <input
+          type="email" placeholder="電郵" value={email} onChange={(e) => setEmail(e.target.value)}
+          style={{ padding: 10, borderRadius: 8, border: "1px solid #333", background: "#112C1E", color: "#ECE8DD" }}
+        />
+        <input
+          type="password" placeholder="密碼" value={password} onChange={(e) => setPassword(e.target.value)}
+          style={{ padding: 10, borderRadius: 8, border: "1px solid #333", background: "#112C1E", color: "#ECE8DD" }}
+        />
+        {error && <div style={{ color: "#C25B52", fontSize: 13 }}>{error}</div>}
+        <button type="submit" style={{ padding: 12, borderRadius: 8, background: "#C9A869", border: "none", fontWeight: 600 }}>
+          用電郵登入
         </button>
-        <p className="notice" style={{ marginTop: 14 }}>
-          （Google 登入需要先喺 .env 填好 GOOGLE_CLIENT_ID／SECRET 先會生效）
-        </p>
-      </div>
+      </form>
+
+      <div style={{ margin: "20px 0", textAlign: "center", color: "#71897A", fontSize: 12 }}>或者</div>
+
+      <button
+        onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+        style={{ width: "100%", padding: 12, borderRadius: 8, background: "#fff", color: "#111", border: "none", fontWeight: 600 }}
+      >
+        用 Google 登入
+      </button>
+      <p style={{ marginTop: 14, fontSize: 11.5, color: "#71897A" }}>
+        （Google 登入需要先喺 .env 填好 GOOGLE_CLIENT_ID／SECRET 先會生效）
+      </p>
     </main>
   );
 }
