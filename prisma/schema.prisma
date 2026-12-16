@@ -7,8 +7,14 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql" // 建議用 Supabase 或 Neon 嘅 Postgres connection string
-  url      = env("DATABASE_URL")
+  provider  = "postgresql" // 建議用 Supabase 或 Neon 嘅 Postgres connection string
+  // DATABASE_URL：Transaction Pooler（PgBouncer，port 6543）畀 app 日常查詢用，
+  // 要帶 ?pgbouncer=true 先至同 Prisma 相容。
+  url       = env("DATABASE_URL")
+  // DIRECT_URL：Direct Connection（冇 pooler，port 5432）畀 `prisma db push` /
+  // migrate 用 —— schema 變更一定要用直連，用 pooler 會爆
+  // "prepared statement already exists" 錯誤。
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
