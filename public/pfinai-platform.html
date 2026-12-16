@@ -4084,7 +4084,7 @@
     var badge = document.getElementById('caseSourceBadge');
     if(!badge) return;
     var ins = CASE.insurer;
-    var label = ins.source === 'illustration' ? ('已導入：'+(ins.fileName||'保險建議書')+(ins.savedAt?('・'+new Date(ins.savedAt).toLocaleString('zh-HK')):'')) :
+    var label = ins.source === 'illustration' ? ((ins.aiExtracted ? '真實個案（AI已讀取）：' : '已導入：')+(ins.fileName||'保險建議書')+(ins.savedAt?('・'+new Date(ins.savedAt).toLocaleString('zh-HK')):'')) :
                 ins.source === 'manual' ? ('已手動輸入：'+ins.company+'・'+ins.product+(ins.savedAt?('・'+new Date(ins.savedAt).toLocaleString('zh-HK')):'')) :
                 '現時使用的是示範數據（未輸入真實個案）';
     badge.textContent = label;
@@ -5199,54 +5199,75 @@
     return { company:cp.company, product:cp.product, currency:currency, premium:premium, points:points };
   }
 
-  async function aiExtractIllustration(text, fileName){
-    if(typeof window.claude === 'undefined' || !window.claude.use) return null;
-    var sample;
-    try{ sample = await window.claude.use('sample'); }catch(e){ return null; }
-    if(!sample) return null;
-    var prompt = '你是保費融資平台的保單計劃書（insurance illustration）數據擷取助手。以下是一份PDF的文字內容節錄（可能排版凌亂），請盡量抽取：\n'+
-      '1) company：保險公司全名（例如「友邦保險（國際）有限公司」），抽唔到就用null\n'+
-      '2) product：產品計劃名稱（通常喺文件開頭「計劃：」之後，連埋書名號同後綴，例如「「財富源源」壽險計劃」），抽唔到就用null\n'+
-      '3) currency：保單貨幣（只回覆 USD／HKD／CNH／其他貨幣代碼）\n'+
-      '4) premium：總保費或單繳保費（純數字，不好有貨幣符號或逗號）\n'+
-      '5) points：一個物件，key是保單年度（純數字文字，例如"1","5","10","30"），value是那個年度的三個數字：\n'+
-      '   - cvGuar：退保發還金額之「保證金額」\n'+
-      '   - bonus：退保發還金額／身故賠償額之「非保證金額」（通常是終期紅利，兩邊數值一樣取一個就可以）\n'+
-      '   - dbGuar：身故賠償額之「保證金額」\n'+
-      '   請盡量取齊以下年度（份計劃書裡面可能用「歲」標示，請自行換算做保單年度，保單年度=歲數−投保年齡+1；'+
-      '如果某些歲數與其中一個保單年度數值完全一樣，不用重覆，直接使用保單年度格式就可以）：\n'+
-      '   第1、2、3、4、5年（逐年）；第10、15、20、25、30年（每5年）；之後每5年至100歲為止（例如投保年齡50歲，就是第35、40、45、50年）。\n'+
-      '   找不到的年度可以在points裡面完全省略；找到但缺少某個數字的欄位就只保留找到的那些。\n\n'+
-      '檔案名稱：'+fileName+'\n文字內容節錄：\n'+text+'\n\n'+
-      '請只回覆一個JSON物件，例如：{"company":"友邦保險（國際）有限公司","product":"「財富源源」壽險計劃","currency":"USD","premium":4430700,"points":{"1":{"cvGuar":3588867,"bonus":0,"dbGuar":4430700},"30":{"cvGuar":4718696,"bonus":17589879,"dbGuar":4718696}}}。'+
-      '找不到的欄位用null或者完全省略，不好加任何解釋文字。';
+  // 將檔案讀成base64（去除data:...;base64,前綴），供上載去真實AI抽取API用
+  function fileToBase64(file){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var result = reader.result || '';
+        var idx = String(result).indexOf(',');
+        resolve(idx >= 0 ? String(result).slice(idx+1) : String(result));
+      };
+      reader.onerror = function(){ reject(reader.error || new Error('讀取檔案失敗')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // 將Gemini AI抽取出嚟嘅結構化資料（IllustrationExtraction，見src/lib/gemini.ts）轉做
+  // 本頁「方式二：導入保險建議書」沿用緊嘅 {company, product, currency, premium, points} 格式，
+  // points只保留同下面DEMO_ANCHORS固定錨點年度脗合嘅年份，其餘留返手動輸入（與原本本地
+  // 關鍵字比對嘅漸進式降級精神一致，唔好因為部分年度冇data就全部放棄）。
+  function illustrationExtractionToFields(ex){
+    var premium = (typeof ex.singlePremiumAmount === 'number' ? ex.singlePremiumAmount :
+                   (typeof ex.annualPremium === 'number' ? ex.annualPremium : null));
+    var points = {};
+    if(Array.isArray(ex.yearlyData)){
+      ex.yearlyData.forEach(function(row){
+        if(!row || typeof row.year !== 'number') return;
+        if(DEMO_ANCHORS.indexOf(row.year) === -1) return; // 只帶入頁面固定錨點年度，其餘年度留返manual輸入
+        var p = {};
+        if(typeof row.guaranteedCashValue === 'number') p.cvGuar = row.guaranteedCashValue;
+        if(typeof row.nonGuaranteedCashValue === 'number') p.bonus = row.nonGuaranteedCashValue;
+        if(typeof row.deathBenefit === 'number') p.dbGuar = row.deathBenefit;
+        if(Object.keys(p).length) points[row.year] = p;
+      });
+    }
+    return {
+      company: ex.insurerName || null,
+      product: ex.productName || null,
+      currency: ex.policyCurrency || null,
+      premium: premium,
+      points: points
+    };
+  }
+
+  // 呼叫真正嘅Gemini AI抽取API（/api/public/extract-illustration，公開、免登入，
+  // 但後端有檔案大小／PDF格式／per-IP rate limit等保護）。失敗就拋error，
+  // 由handleFile負責fallback去本地關鍵字比對，唔會喺呢度靜默吞錯。
+  async function aiExtractIllustration(file){
+    var base64 = await fileToBase64(file);
     var res;
-    try{ res = await sample(prompt, { modelTier:'quick' }); }catch(e){ return null; }
-    var raw = res && res.text ? res.text : '';
-    var jsonM = /\{[\s\S]*\}/.exec(raw);
-    if(!jsonM) return null;
     try{
-      var parsed = JSON.parse(jsonM[0]);
-      // 將points的key統一轉做number，並過濾明顯無效的條目
-      var cleanPoints = {};
-      if(parsed.points && typeof parsed.points === 'object'){
-        Object.keys(parsed.points).forEach(function(k){
-          var y = parseInt(k,10);
-          if(isNaN(y) || y<=0) return;
-          var p = parsed.points[k] || {};
-          var row = {};
-          ['cvGuar','bonus','dbGuar'].forEach(function(f){
-            if(typeof p[f] === 'number' && !isNaN(p[f])) row[f] = p[f];
-          });
-          if(Object.keys(row).length) cleanPoints[y] = row;
-        });
-      }
-      parsed.points = cleanPoints;
-      return parsed;
-    }catch(e){ return null; }
+      res = await fetch('/api/public/extract-illustration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pdfBase64: base64, fileName: file.name })
+      });
+    }catch(e){
+      throw new Error('網絡連線失敗，未能連接AI服務');
+    }
+    var data = null;
+    try{ data = await res.json(); }catch(e){ /* 回應唔係JSON，交低面用res.ok判斷 */ }
+    if(!res.ok){
+      throw new Error((data && data.error) || ('AI服務回應錯誤（狀態碼'+res.status+'）'));
+    }
+    var ex = data && data.extraction;
+    if(!ex) throw new Error('AI回應格式不正確，搵唔到抽取結果');
+    return illustrationExtractionToFields(ex);
   }
 
   var _lastIllFileName = '';
+  var _lastIllUsedAi = false; // 最近一次是否成功用真實AI（Gemini）抽取，false代表降級用本地關鍵字比對
   var _lastIllFields = null; // 最近一次PDF擷取結果（含points），供wizard最後一步讀取
   function renderExtractDemo(){
     var dropzone = document.getElementById('illDropzone');
@@ -5304,41 +5325,52 @@
         return;
       }
 
-      div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage up">正在讀取PDF文字內容…</span>';
-      var text = '';
+      // 方式二首選：交俾真實Gemini AI讀取整份PDF（含逐年現金價值表），
+      // 失敗（網絡/API/rate limit/非PDF等）先降級去本地pdf.js文字擷取＋關鍵字比對，
+      // 確保業務員無論如何都仲有嘢用，唔會行到死路。
+      div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage ai">AI 正在讀取建議書…</span>';
+      var fields = null;
+      var usedAi = false;
       try{
-        text = await extractPdfText(file);
-      }catch(e){
-        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">讀取PDF失敗</span>';
-        var errEl = document.createElement('div'); errEl.className='kb-classify';
-        errEl.textContent = '讀取PDF失敗：'+((e&&e.message)||'未知錯誤')+'（可能是掃描圖片PDF，沒有文字圖層）。請手動輸入下面欄位，或返回上一步改用「手動輸入」。';
-        div.appendChild(errEl);
-        showResult({ currency:null, premium:null, points:{} });
-        return;
-      }
-      if(!text || text.trim().length < 30){
-        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">文字內容不足</span>';
-        var errEl2 = document.createElement('div'); errEl2.className='kb-classify';
-        errEl2.textContent = '這份PDF未能擷取到足夠文字內容（可能是掃描圖片，沒有文字圖層）。請手動核對／輸入下面欄位。';
-        div.appendChild(errEl2);
-        showResult({ currency:null, premium:null, points:{} });
-        return;
+        fields = await aiExtractIllustration(file);
+        usedAi = true;
+      }catch(aiErr){
+        div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage up">AI暫時無法使用，改用本地關鍵字比對…</span>';
+        var text = '';
+        try{
+          text = await extractPdfText(file);
+        }catch(e){
+          div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">讀取PDF失敗</span>';
+          var errEl = document.createElement('div'); errEl.className='kb-classify';
+          errEl.textContent = '讀取PDF失敗：'+((e&&e.message)||'未知錯誤')+'（可能是掃描圖片PDF，沒有文字圖層）。請手動輸入下面欄位，或返回上一步改用「手動輸入」。';
+          div.appendChild(errEl);
+          showResult({ currency:null, premium:null, points:{} }, false);
+          return;
+        }
+        if(!text || text.trim().length < 30){
+          div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage err">文字內容不足</span>';
+          var errEl2 = document.createElement('div'); errEl2.className='kb-classify';
+          errEl2.textContent = '這份PDF未能擷取到足夠文字內容（可能是掃描圖片，沒有文字圖層）。請手動核對／輸入下面欄位。';
+          div.appendChild(errEl2);
+          showResult({ currency:null, premium:null, points:{} }, false);
+          return;
+        }
+        fields = regexExtractIllustration(text);
+        usedAi = false;
       }
 
-      div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage ai">AI正在辨識關鍵數據…</span>';
-      var ai = null;
-      try{ ai = await aiExtractIllustration(text, file.name); }catch(e){ ai = null; }
-      var fields = ai || regexExtractIllustration(text);
-      var usedAi = !!ai;
       div.querySelector('.kb-stage').outerHTML = '<span class="kb-stage done">已完成</span>';
       var okEl = document.createElement('div'); okEl.className='kb-classify';
-      okEl.textContent = (usedAi ? '已用AI完成辨識' : '已用關鍵字比對完成辨識（未能連接AI，準確度較低，請務必核對）') + '，共讀取約'+text.length+'字文字內容。';
+      okEl.textContent = usedAi
+        ? 'AI 已成功讀取並抽取資料，建議核對後繼續。'
+        : '本地關鍵字比對（AI暫時無法使用，請稍後再試或手動輸入）。';
       div.appendChild(okEl);
-      showResult(fields);
+      showResult(fields, usedAi);
     }
 
-    function showResult(fields){
+    function showResult(fields, usedAi){
       _lastIllFields = fields;
+      _lastIllUsedAi = !!usedAi;
       // 保險公司／產品／貨幣／保費直接帶入上面嘅「保單基本資料」欄位，抽唔到就保留原本值，等用戶自己核對/修改
       if(fields.company){ var coInp = document.getElementById('mCompany'); if(coInp) coInp.value = fields.company; }
       if(fields.product){ var prInp = document.getElementById('mProduct'); if(prInp) prInp.value = fields.product; }
@@ -5548,6 +5580,7 @@
         cvPoints: cvAndSrc.cvPoints,
         source: cvAndSrc.source,
         fileName: cvAndSrc.source === 'illustration' ? (_lastIllFileName||'') : '',
+        aiExtracted: cvAndSrc.source === 'illustration' ? !!_lastIllUsedAi : false,
         savedAt: Date.now()
       });
       CASE.bank = Object.assign({}, CASE.bank, bank);
