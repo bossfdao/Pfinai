@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 // AI抽單用嘅Gemini client。冇key嘅話喺呼叫嗰刻先拋error，
 // 等開發者清楚知道係.env未填，唔會啟動app就直接死。
@@ -122,7 +122,13 @@ export async function extractIllustrationFromPdf(params: {
     config: {
       systemInstruction: EXTRACTION_SYSTEM_PROMPT,
       responseMimeType: "application/json",
-      maxOutputTokens: 8000
+      maxOutputTokens: 8000,
+      // gemini-3.8-flash 預設thinking level係"medium"，對於呢種「睇文件抽結構化資料」
+      // 嘅工作嚟講係殺雞用牛刀——會令單次call由幾秒拖到45秒甚至更耐，容易撞到前端/
+      // Vercel function timeout，令使用者誤以為「AI連唔到」而降級用返本地關鍵字比對。
+      // 呢個task唔需要多步推理，調低去"low"大幅減少thinking token、加快回應，
+      // 如果將來發現抽取準確度跌咗，可以先試"minimal"定返"low"再衡量。
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
     }
   });
 
