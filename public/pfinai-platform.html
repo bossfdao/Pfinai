@@ -2533,7 +2533,7 @@
           <button type="button" class="achip pffocus-btn active" data-focus="leverage">人壽槓桿</button>
           <button type="button" class="achip pffocus-btn active" data-focus="irr">IRR<small style="display:block; font-size:9px; font-weight:400; opacity:.75; margin-top:1px;">內部回報率</small></button>
           <button type="button" class="achip pffocus-btn active" data-focus="networth">實質淨回報</button>
-          <button type="button" class="achip pffocus-btn active" data-focus="compare">保費融資前後比較<span title="須注意投入本金不同，主要比較IRR（回報率）" style="display:inline-block; margin-left:4px; width:14px; height:14px; line-height:14px; border-radius:50%; background:rgba(255,255,255,.18); color:var(--ink-dim); font-size:10px; font-style:normal; text-align:center; cursor:help; vertical-align:middle;">ⓘ</span></button>
+          <button type="button" class="achip pffocus-btn active" data-focus="compare">保費融資前後比較<span class="pf-info-icon" data-tip="須注意投入本金不同，主要比較IRR（回報率）" title="須注意投入本金不同，主要比較IRR（回報率）" style="display:inline-block; margin-left:4px; width:14px; height:14px; line-height:14px; border-radius:50%; background:rgba(255,255,255,.18); color:var(--ink-dim); font-size:10px; font-style:normal; text-align:center; cursor:help; vertical-align:middle;">ⓘ</span></button>
         </div>
 
         <div style="margin-top:30px;">
@@ -4662,6 +4662,19 @@
     row.dataset.wired = '1';
     var btns = row.querySelectorAll('.pffocus-btn');
     btns.forEach(function(btn){
+      // 手機冇mouse hover，淨係靠title屬性會完全睇唔到提示文字，所以呢度加一個
+      // 用click/tap觸發嘅fallback——撳ⓘ圖示會用返現有嘅toast機制彈返個提示出嚟。
+      // 監聽器要加喺icon本身（唔係外層嘅row），喺bubble phase入面stopPropagation
+      // 先至嚟得切係阻到事件繼續bubble去btn自己嗰個click listener（下面嗰個），
+      // 否則撳ⓘ會連埋將個focus掣本身嘅揀選狀態都切換咗，唔係我哋想要嘅效果。
+      var icon = btn.querySelector('.pf-info-icon');
+      if(icon){
+        icon.addEventListener('click', function(e){
+          e.preventDefault();
+          e.stopPropagation();
+          window.__pfToast && window.__pfToast(icon.getAttribute('data-tip') || icon.getAttribute('title') || '');
+        });
+      }
       btn.addEventListener('click', function(){
         var key = btn.dataset.focus;
         var activeCount = Object.keys(PF_FOCUS).filter(function(k){ return PF_FOCUS[k]; }).length;
