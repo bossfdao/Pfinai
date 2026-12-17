@@ -2538,7 +2538,7 @@
 
         <div style="margin-top:30px;">
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
-            <h3 class="ang-subhead" style="margin:0;">年度回報分析<small style="display:block; font-size:11px; color:var(--ink-faint); font-weight:400; margin-top:4px;">手動揀選保單年度，最多同時揀選5個</small></h3>
+            <h3 class="ang-subhead" style="margin:0;">年度回報分析<small style="display:block; font-size:11px; color:var(--ink-faint); font-weight:400; margin-top:4px;">手動揀選保單年度，最多同時揀選10個</small></h3>
             <button type="button" class="pfsum-icon-btn" id="pfSummaryBtn" title="生成效益摘要分享版" aria-label="生成效益摘要分享版">
               <svg class="pfsum-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 6l4.5 4.5"/><path d="M5 16.5v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
             </button>
@@ -4617,8 +4617,8 @@
 
   // ---- 保費融資效益分析：三按鈕（融資前／融資後／兩者比較） + 年度回報分析 + 收合總表 ----
   var PF_VIEW_MODE = 'compare'; // 'before' | 'after' | 'compare'
-  var PF_SELECTED_YEARS = []; // 業務員手動揀的年度（最多5個），首次進入時自動填返合理預設值
-  var PF_MAX_YEARS = 5;
+  var PF_SELECTED_YEARS = []; // 業務員手動揀的年度（最多10個），首次進入時自動填返合理預設值
+  var PF_MAX_YEARS = 10;
   var PF_FOCUS = { leverage:true, irr:true, networth:true, compare:true }; // 保費融資效益分析重點（可多選），控制比較表與年度卡顯示哪些指標
   var PF_RATE_DELTA = 0; // 年度回報分析卡片專用的利率敏感度情景（百分點小數，例如0.01=+1%）；0=跟現行利率，與總表／KPI無關
 
@@ -4741,7 +4741,7 @@
   function renderPfYearCards(){
     var wrap = document.getElementById('pfYearCards');
     if(!wrap) return;
-    if(!PF_SELECTED_YEARS.length){ wrap.innerHTML = '<div style="font-size:12px; color:var(--ink-faint);">請在上面揀選年度（最多5個）查看詳細分析。</div>'; return; }
+    if(!PF_SELECTED_YEARS.length){ wrap.innerHTML = '<div style="font-size:12px; color:var(--ink-faint);">請在上面揀選年度（最多10個）查看詳細分析。</div>'; return; }
     wrap.innerHTML = PF_SELECTED_YEARS.slice().sort(function(a,b){ return a-b; }).map(pfYearCardHtml).join('');
   }
 
@@ -4915,7 +4915,7 @@
           PF_SELECTED_YEARS.splice(idx,1);
         }else{
           if(PF_SELECTED_YEARS.length >= PF_MAX_YEARS){
-            window.__pfToast && window.__pfToast('最多可同時揀選5個年度');
+            window.__pfToast && window.__pfToast('最多可同時揀選10個年度');
             return;
           }
           PF_SELECTED_YEARS.push(y);
@@ -4948,8 +4948,8 @@
         return;
       }
       if(PF_SELECTED_YEARS.length >= PF_MAX_YEARS){
-        window.__pfToast && window.__pfToast('最多可同時揀選5個年度');
-        if(msg) msg.textContent = '最多可同時揀選5個年度，請先剔走一個';
+        window.__pfToast && window.__pfToast('最多可同時揀選10個年度');
+        if(msg) msg.textContent = '最多可同時揀選10個年度，請先剔走一個';
         return;
       }
       PF_SELECTED_YEARS.push(y);
