@@ -5328,15 +5328,27 @@
     ['dragleave','drop'].forEach(function(ev){
       dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.style.borderColor = ''; });
     });
+    // 防止用戶喺AI仲處理緊上一份文件期間，又拖拉/揀多一份新文件，
+    // 觸發多一次重複、浪費錢嘅API call（每次都要真金白銀）。
+    var _illBusy = false;
+    function handleFileGuarded(f){
+      if(!f) return;
+      if(_illBusy){
+        window.__pfToast && window.__pfToast('AI 正在處理緊上一份文件，請等完成先上載下一份');
+        return;
+      }
+      _illBusy = true;
+      Promise.resolve(handleFile(f)).catch(function(e){ console.warn('handleFile錯誤', e); }).finally(function(){ _illBusy = false; });
+    }
     dropzone.addEventListener('drop', function(e){
       e.preventDefault();
       var f = e.dataTransfer.files && e.dataTransfer.files[0];
-      if(f) handleFile(f);
+      handleFileGuarded(f);
     });
     fileInput.addEventListener('change', function(){
       var f = fileInput.files && fileInput.files[0];
       fileInput.value = '';
-      if(f) handleFile(f);
+      handleFileGuarded(f);
     });
     if(reBtn){
       reBtn.addEventListener('click', function(){
