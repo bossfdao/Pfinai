@@ -5660,6 +5660,18 @@
     var next2 = document.getElementById('wizNext2'); if(next2) next2.addEventListener('click', function(){ wizGoToStep(3); });
 
     var back3 = document.getElementById('wizBack3'); if(back3) back3.addEventListener('click', function(){ wizGoToStep(2); });
+
+    // 用戶要求：頂部1/2/3步驟圓點可以直接撳去跳轉，唔使一定要逐步撳「下一步／上一步」。
+    // CSS本身已經有.wiz-step-dot.clickable呢個樣式（只係冇兌現過），呢度加返個click
+    // listener同埋將class加落去，兩者合埋先會真正可以撳。故意唔做任何「要填妥先可以
+    // 跳」嘅驗證——用戶明確要求自由切換，想點跳就點跳，核對／輸入責任留返畀佢自己。
+    document.querySelectorAll('.wiz-step-dot').forEach(function(dot){
+      dot.classList.add('clickable');
+      dot.addEventListener('click', function(){
+        var n = parseInt(dot.dataset.step, 10);
+        if(n) wizGoToStep(n);
+      });
+    });
   }
 
   // 「輸出 AI 建議書」：全個wizard裡面唯一真正寫入CASE／儲存／產出的按鈕。
