@@ -2622,7 +2622,7 @@
                   <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
                 </div>
                 <div class="chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
-                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖表以每個指標喺「現行利率、到期（第<span id="pmcFinalYear"></span>年）融資後」嘅數值定為100%基準，令三個唔同單位（倍數／%／金額）嘅指標可以放喺同一條軸比較相對走勢；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後可以係好大嘅負數，圖表顯示範圍已鎖定方便閱讀，實際數字請留意hover提示或參考上方逐年試算表。</p>
+                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">三個指標單位唔同（倍數／%／金額），圖表將每個指標分別定位：現行利率情景下嘅最低位＝-100，到期（第<span id="pmcFinalYear"></span>年）目標＝+100，令三者可以放喺同一條軸比較「跑輸→追返上嚟」嘅完整形狀（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，-100/+100參照點亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數。</p>
               </div>
             </div>
           </div>
@@ -5053,18 +5053,30 @@
   }
 
   // 總表下面的圖表：人壽槓桿／IRR／淨回報 三個指標合併做一張圖，逐年走勢。
-  // 三個指標單位唔同（倍數／%／金額）無法共用一條軸，所以指數化：每條線 ÷「現行利率、到期（最終年）融資後」
-  // 嘅固定數值 ×100，即「依家行到到期時嘅幾多%」。呢個base係固定嘅，唔會因為撳咗利率情景掣而變動，
-  // 咁樣先睇得出利率上升時「融資後」條線相對目標跌幾多（利率敏感度）。
-  // 融資前3條虛線本身冇借貸，唔受利率情景影響，只有融資後3條實線會跟住上面嘅利率chip郁。
+  // 三個指標單位唔同（倍數／%／金額）無法共用一條軸。最初版本試過「每條線 ÷ 到期數值 ×100」，
+  // 但IRR本身已經係一個百分比，再除多次會將首1-2年果啲好誇張嘅負數（年期短、融資成本集中拉低年化率）
+  // 放大幾十倍，搞到個軸被首幾年嘅極端負數主導，後期正數嘅變化反而睇唔出——呢個先係用戶指出「開頭負效果
+  // 太大、之後正數不明顯」嘅真正原因（唔係用錯咗「累積IRR」，pfEffCompute本身已經係逐年年化IRR）。
+  // 而家改用「區間定位」：每個指標分別以（現行利率情景下）所有選定年度入面嘅最低位定為-100、
+  // 到期（最終年）定為+100，用線性（唔係除法）插值嚟定位每一點——呢個做法唔會因為分母好細而被放大，
+  // 三個指標一律會喺-100至+100之間完整展開，先至睇得出「頭段落後、尾段追返上嚟」嘅完整形狀。
+  // 槓桿倍數本身唔隨年度變動（Day1數值），最低位同到期值相等，呢種情況下線性插值無意義，直接當佢企喺+100。
+  // 融資前3條虛線本身冇借貸，唔受利率情景影響；利率情景掣只會郁到3條融資後實線，但-100/+100嘅參照點
+  // 一律用「現行利率」情景計算，唔會因為撳咗利率情景掣而跟住變動，咁樣先睇得出利率上升時條線相對原目標跌幾多。
   var PMC_OFF_METRICS = {}, PMC_OFF_STATES = {}, PMC_RATE_DELTA = 0;
 
   function pmcFinalYear(){ return YR_ANCHORS[YR_ANCHORS.length-1]; }
 
-  // 線尾直接標名＋數值，淨係標實線（融資後），避免6條線一齊標太亂。
-  // 由於三條「融資後」線嘅定義就係到期時都等於100%（指數化嘅base本身），
-  // 三個標籤喺線尾好大機會疊晒埋一齊，所以呢度做咗簡單嘅垂直防疊：
-  // 由上至下排序後，如果同上一個標籤嘅垂直距離少於14px，就將佢推低，保證個個都睇得到。
+  // 將實際數值（v）根據一個指標嘅參照區間（最低位 ref.min → -100，到期值 ref.final → +100）線性換算做相對位置。
+  // 用減法/線性插值，唔係除法，所以唔會因為ref.final好細（例如IRR得番幾個%）而將差異誇張咗幾十倍。
+  function pmcScale(v, ref){
+    if(ref.final === ref.min) return 100; // 常數線（例如槓桿倍數），一律當佢企喺頂
+    return -100 + (v - ref.min) / (ref.final - ref.min) * 200;
+  }
+
+  // 線尾直接標名＋實際數值（用返本身單位：槓桿=倍、IRR=%、淨回報=金額），淨係標實線（融資後），
+  // 避免6條線一齊標太亂；由於融資後3條線到期時一律企喺「相對位置+100」，標籤好大機會疊晒一齊，
+  // 所以仲做咗簡單嘅垂直防疊：由上至下排序後，同上一個標籤距離少於14px就推低，保證個個都睇得到。
   var pmcEndLabelPlugin = {
     id:'pmcEndLabels',
     afterDatasetsDraw(chart){
@@ -5075,7 +5087,8 @@
         var meta = chart.getDatasetMeta(i);
         var pt = meta.data[meta.data.length-1];
         if(!pt) return;
-        labels.push({ x:pt.x, y:pt.y, text:ds.shortLabel+' '+ds.data[ds.data.length-1]+'%', color:ds.borderColor });
+        var realV = ds.real[ds.real.length-1];
+        labels.push({ x:pt.x, y:pt.y, text:ds.shortLabel+' '+ds.fmt(realV), color:ds.borderColor });
       });
       labels.sort(function(a,b){ return a.y - b.y; });
       var minGap = 14;
@@ -5122,30 +5135,43 @@
     if(elFY) elFY.textContent = finalYear;
 
     var rowsCur = years.map(function(y){ return pfEffCompute(y, PMC_RATE_DELTA); });
-    var base = pfEffCompute(finalYear, 0); // 固定base：現行利率、到期年，唔受利率情景chip影響
+    var baseRows = years.map(function(y){ return pfEffCompute(y, 0); }); // 現行利率全年度，用嚟定錨點（最低位／到期值），唔受利率情景chip影響
+    var finalRow = baseRows[baseRows.length-1];
 
-    function idx(v, baseV){ return baseV ? Math.round(v/baseV*1000)/10 : 0; }
+    function minOf(key){ return Math.min.apply(null, baseRows.map(function(r){ return r[key]; })); }
+    var REF = {
+      lev: { min:minOf('levAfter'), final:finalRow.levAfter },
+      irr: { min:minOf('irrAfter'), final:finalRow.irrAfter },
+      net: { min:minOf('netAfter'), final:finalRow.netAfter }
+    };
 
     var GOLD4 = '#E8B23D', BLUE4 = '#4FA8E8', GREEN4 = '#3DD68C';
-    var levBefore = rowsCur.map(function(r){ return idx(r.levBefore, base.levAfter); });
-    var levAfter  = rowsCur.map(function(r){ return idx(r.levAfter,  base.levAfter); });
-    var irrBefore = rowsCur.map(function(r){ return idx(r.irrBefore*100, base.irrAfter*100); });
-    var irrAfter  = rowsCur.map(function(r){ return idx(r.irrAfter*100,  base.irrAfter*100); });
-    var nrBefore  = rowsCur.map(function(r){ return idx(r.netBefore, base.netAfter); });
-    var nrAfter   = rowsCur.map(function(r){ return idx(r.netAfter,  base.netAfter); });
+    var levBeforeReal = rowsCur.map(function(r){ return r.levBefore; });
+    var levAfterReal  = rowsCur.map(function(r){ return r.levAfter; });
+    var irrBeforeReal = rowsCur.map(function(r){ return r.irrBefore; });
+    var irrAfterReal  = rowsCur.map(function(r){ return r.irrAfter; });
+    var nrBeforeReal  = rowsCur.map(function(r){ return r.netBefore; });
+    var nrAfterReal   = rowsCur.map(function(r){ return r.netAfter; });
+
+    var levBefore = levBeforeReal.map(function(v){ return pmcScale(v, REF.lev); });
+    var levAfter  = levAfterReal.map(function(v){ return pmcScale(v, REF.lev); });
+    var irrBefore = irrBeforeReal.map(function(v){ return pmcScale(v, REF.irr); });
+    var irrAfter  = irrAfterReal.map(function(v){ return pmcScale(v, REF.irr); });
+    var nrBefore  = nrBeforeReal.map(function(v){ return pmcScale(v, REF.net); });
+    var nrAfter   = nrAfterReal.map(function(v){ return pmcScale(v, REF.net); });
 
     var datasets = [
-      { label:'人壽槓桿·融資前', shortLabel:'人壽槓桿', data:levBefore, borderColor:GOLD4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+      { label:'人壽槓桿·融資前', shortLabel:'人壽槓桿', data:levBefore, real:levBeforeReal, fmt:yrFmtX, borderColor:GOLD4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
         hidden: !!PMC_OFF_METRICS[0] || !!PMC_OFF_STATES.before },
-      { label:'人壽槓桿·融資後', shortLabel:'人壽槓桿', data:levAfter, borderColor:GOLD4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(232,178,61,.09)',
+      { label:'人壽槓桿·融資後', shortLabel:'人壽槓桿', data:levAfter, real:levAfterReal, fmt:yrFmtX, borderColor:GOLD4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(232,178,61,.09)',
         hidden: !!PMC_OFF_METRICS[0] || !!PMC_OFF_STATES.after },
-      { label:'IRR·融資前', shortLabel:'IRR', data:irrBefore, borderColor:BLUE4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+      { label:'IRR·融資前', shortLabel:'IRR', data:irrBefore, real:irrBeforeReal, fmt:yrFmtPct, borderColor:BLUE4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
         hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.before },
-      { label:'IRR·融資後', shortLabel:'IRR', data:irrAfter, borderColor:BLUE4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(79,168,232,.09)',
+      { label:'IRR·融資後', shortLabel:'IRR', data:irrAfter, real:irrAfterReal, fmt:yrFmtPct, borderColor:BLUE4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(79,168,232,.09)',
         hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.after },
-      { label:'淨回報·融資前', shortLabel:'淨回報', data:nrBefore, borderColor:GREEN4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+      { label:'淨回報·融資前', shortLabel:'淨回報', data:nrBefore, real:nrBeforeReal, fmt:yrFmtMoney, borderColor:GREEN4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.before },
-      { label:'淨回報·融資後', shortLabel:'淨回報', data:nrAfter, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
+      { label:'淨回報·融資後', shortLabel:'淨回報', data:nrAfter, real:nrAfterReal, fmt:yrFmtMoney, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.after }
     ];
 
@@ -5162,15 +5188,15 @@
           legend:{display:false},
           tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
             mode:'index', intersect:false,
-            callbacks:{ label:function(c){ return '  '+c.dataset.label+'：'+c.parsed.y+'%'; } } }
+            callbacks:{ label:function(c){ var ds=c.dataset; return '  '+ds.label+'：'+ds.fmt(ds.real[c.dataIndex]); } } }
         },
         scales:{
           x:{ grid:{ color:p.gridFaint }, ticks:{ color:p.tick, font:{size:10.5} } },
-          // 固定y軸範圍：IRR喺保單首1-2年因為融資成本集中、年期短，年化後可以係好大嘅負數（例如-80%），
-          // 如果照實際數值自動調整軸會令其他線全部壓扁睇唔到。呢度將顯示範圍鎖定喺一個合理閱讀區間，
-          // 超出範圍嘅線會喺頂/底被視覺剪裁，但hover tooltip同線尾標籤依然顯示返實際未剪裁嘅數值。
-          y:{ min:-150, max:220, grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:11}, callback:function(v){ return v+'%'; } },
-            title:{ display:true, text:'佔到期（現行利率）融資後數值嘅百分比', color:p.tick, font:{size:10} } }
+          // y軸唔再係真實百分比，純粹係「相對位置」（-100＝現行利率下嘅最低位，+100＝現行利率、到期目標）；
+          // 留少少buffer（-130~150）畀利率情景或融資前虛線偶爾超出返個參照區間嘅情況。
+          // 實際數字（倍數／%／金額）一律睇hover tooltip或線尾標籤，唔會睇呢條軸嘅刻度。
+          y:{ min:-130, max:150, grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:11} },
+            title:{ display:true, text:'相對位置（現行利率：最低位=-100，到期目標=+100）', color:p.tick, font:{size:10} } }
         }
       }
     });
