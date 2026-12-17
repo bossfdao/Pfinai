@@ -5061,23 +5061,35 @@
 
   function pmcFinalYear(){ return YR_ANCHORS[YR_ANCHORS.length-1]; }
 
-  // 線尾直接標名＋數值，淨係標實線（融資後），避免6條線一齊標太亂
+  // 線尾直接標名＋數值，淨係標實線（融資後），避免6條線一齊標太亂。
+  // 由於三條「融資後」線嘅定義就係到期時都等於100%（指數化嘅base本身），
+  // 三個標籤喺線尾好大機會疊晒埋一齊，所以呢度做咗簡單嘅垂直防疊：
+  // 由上至下排序後，如果同上一個標籤嘅垂直距離少於14px，就將佢推低，保證個個都睇得到。
   var pmcEndLabelPlugin = {
     id:'pmcEndLabels',
     afterDatasetsDraw(chart){
       var ctx = chart.ctx;
+      var labels = [];
       chart.data.datasets.forEach(function(ds, i){
         if(ds.borderDash || chart.getDatasetMeta(i).hidden) return;
         var meta = chart.getDatasetMeta(i);
         var pt = meta.data[meta.data.length-1];
         if(!pt) return;
-        ctx.save();
-        ctx.font = '600 11px "IBM Plex Sans HK", sans-serif';
-        ctx.fillStyle = ds.borderColor;
-        ctx.textBaseline = 'middle';
-        ctx.fillText(ds.shortLabel+' '+ds.data[ds.data.length-1]+'%', pt.x+8, pt.y);
-        ctx.restore();
+        labels.push({ x:pt.x, y:pt.y, text:ds.shortLabel+' '+ds.data[ds.data.length-1]+'%', color:ds.borderColor });
       });
+      labels.sort(function(a,b){ return a.y - b.y; });
+      var minGap = 14;
+      for(var i=1;i<labels.length;i++){
+        if(labels[i].y - labels[i-1].y < minGap) labels[i].y = labels[i-1].y + minGap;
+      }
+      ctx.save();
+      ctx.font = '600 11px "IBM Plex Sans HK", sans-serif';
+      ctx.textBaseline = 'middle';
+      labels.forEach(function(l){
+        ctx.fillStyle = l.color;
+        ctx.fillText(l.text, l.x+8, l.y);
+      });
+      ctx.restore();
     }
   };
   // 垂直年期參考線，跟住hover/tooltip嘅active位置
