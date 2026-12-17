@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractIllustrationFromPdf } from "@/lib/gemini";
 
 export const runtime = "nodejs";
-export const maxDuration = 60; // AI讀PDF可能要行耐啲，Vercel Hobby plan上限10s，Pro plan可以設到60s
+// 之前見過一份1.04MB、幾十頁嘅真實保單計劃書，單次Gemini call都未必夠60秒做完，
+// 加上而家有retry機制（最多再試2次），萬一撞到60秒嘅maxDuration，Vercel會直接
+// 斬斷個function，前端fetch()會收到connection reset，顯示做「網絡連線失敗」——
+// 睇落好似真係網絡問題，但其實係自己個function被時間限制lun斬咗。查過現時Vercel
+// Hobby plan嘅function duration上限其實係300秒（唔係坊間舊講法嘅10秒），所以提高
+// 去170秒，留返足夠buffer畀大份文件＋retry，仍然遠低於300秒嘅硬上限。
+export const maxDuration = 170;
 
 // 呢個係公開（未登入）嘅示範／pitch-demo用API——畀 public/pfinai-platform.html 嗰份靜態
 // pitch-deck artifact嘅「方式二：導入保險建議書」upload嗰步call，唔需要login。
