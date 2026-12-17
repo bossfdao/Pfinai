@@ -5367,6 +5367,17 @@
         div.appendChild(warnEl);
         return;
       }
+      // 上載新檔案前，先清空上一次抽取結果（保險公司／產品／貨幣／保費），
+      // 否則如果今次AI冇信心抽到某個欄位（showResult入面係淨係喺有值先會覆寫），
+      // 個欄位會silently保留住上一份完全唔同文件嘅殘留值，等用戶以為係今次抽到
+      // 嘅結果（例如上一份文件係HKD，今次份其實係USD但AI冇抽到貨幣，個select
+      // 就會繼續顯示返上一份嘅HKD，令人以為係抽錯咗）。
+      ['mCompany','mProduct','mPremium'].forEach(function(id){
+        var el = document.getElementById(id); if(el) el.value = '';
+      });
+      var curResetEl = document.getElementById('mCurrency');
+      if(curResetEl) curResetEl.selectedIndex = 0; // 預設返第一個option（美元 USD）
+      renderCvPointsEditor('cvpImportTable', {}, 'cvpi');
 
       // 方式二首選：交俾真實Gemini AI讀取整份PDF（含逐年現金價值表），
       // 失敗（網絡/API/rate limit/非PDF等）先降級去本地pdf.js文字擷取＋關鍵字比對，
@@ -5426,6 +5437,28 @@
       }
       div.appendChild(okEl);
       showResult(fields, usedAi);
+
+      // 用戶反映上載完PDF（仲未撳去到第三步「輸出AI建議書」）就離開，成個流程冇儲到
+      // 歷史記錄——原本pushCaseHistory淨係喺最後一步先至call。而家上傳一成功抽到真
+      // AI結果（usedAi=true），就提早儲一個「上傳中」狀態嘅記錄落歷史，等用戶就算
+      // 未填埋銀行貸款資料都唔會白做。本地關鍵字比對（usedAi=false）準確度太低，
+      // 唔好污染歷史列表，唔儲。
+      if(usedAi){
+        try{
+          CASE.insurer = Object.assign({}, CASE.insurer, {
+            company: fields.company || CASE.insurer.company,
+            product: fields.product || CASE.insurer.product,
+            currency: fields.currency || CASE.insurer.currency,
+            premium: fields.premium || CASE.insurer.premium,
+            cvPoints: (fields.points && Object.keys(fields.points).length) ? fields.points : CASE.insurer.cvPoints,
+            source: 'illustration',
+            aiExtracted: true,
+            fileName: file.name,
+            savedAt: Date.now()
+          });
+          pushCaseHistory('已上載（AI已讀取，未完成銀行資料）：'+CASE.insurer.company+'・'+CASE.insurer.product);
+        }catch(e){ console.warn('提早儲存歷史記錄失敗', e); }
+      }
     }
 
     function showResult(fields, usedAi){

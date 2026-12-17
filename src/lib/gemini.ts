@@ -229,18 +229,29 @@ export async function extractIllustrationFromPdf(params: {
 
   // 防禦性檢查：insurerName／productName 唔應該係一大段文字。
   // 就算prompt已經強調，都要喺code層面做多一重保險，
-  // 唔好畀downstream UI直接顯示一段爛數據做標題。
-  const MAX_NAME_LENGTH = 80;
+  // 唔好畀downstream UI直接顯示一段爛數據做標題。實測發現80字嘅門檻太寬鬆，
+  // 好多一大段但啱啱好短過80字嘅垃圾內容都捉唔到，所以收緊門檻並加埋
+  // 幾個關鍵詞／格式特徵嚟判斷係咪根本唔似一個名稱。
+  const MAX_NAME_LENGTH = 40; // 真正嘅公司／產品名通常十零廿字，收緊呢個上限
+  const GARBAGE_PATTERNS = [
+    /免責聲明/, /版權所有/, /僅供參考/, /請參閱/, /保留一切權利/,
+    /條款及細則/, /注意事項/, /以上資料/,
+    /disclaimer/i, /all rights reserved/i, /terms and conditions/i,
+    /[。；]/, // 名稱入面唔會有句號／分號，呢啲標點代表係完整句子
+    /\d{3,}/, // 連續3個或以上數字（例如抽埋咗一舊金額/年份/保單編號落名稱入面）
+  ];
   const notes: string[] = [];
   (["insurerName", "productName"] as const).forEach((field) => {
     const value = parsed[field];
     if (typeof value === "string") {
       const looksLikeGarbage =
-        value.length > MAX_NAME_LENGTH || /[\r\n]/.test(value);
+        value.length > MAX_NAME_LENGTH ||
+        /[\r\n]/.test(value) ||
+        GARBAGE_PATTERNS.some((re) => re.test(value));
       if (looksLikeGarbage) {
         parsed[field] = null;
         notes.push(
-          `${field === "insurerName" ? "保險公司" : "產品"}名稱欄位疑似抽取錯誤（內容過長），請人手核對並填寫`
+          `${field === "insurerName" ? "保險公司" : "產品"}名稱欄位疑似抽取錯誤（內容唔似名稱），請人手核對並填寫`
         );
       }
     }
