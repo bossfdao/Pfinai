@@ -5071,7 +5071,7 @@
       var ctx = chart.ctx;
       var labels = [];
       chart.data.datasets.forEach(function(ds, i){
-        if(ds.borderDash || chart.getDatasetMeta(i).hidden) return;
+        if(ds.borderDash || !chart.isDatasetVisible(i)) return;
         var meta = chart.getDatasetMeta(i);
         var pt = meta.data[meta.data.length-1];
         if(!pt) return;
