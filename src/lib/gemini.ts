@@ -88,11 +88,29 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
    連續年度。請務必優先揀「詳細說明」嗰份連續逐年嘅表格嚟抽取yearlyData，唔好淨係用摘要表，
    因為融資利息計算需要連續每一年嘅數字，跳躍式年度會令計算錯誤。如果真係搵唔到逐年詳細表，
    先至用摘要表，並喺extractionNotes講明「只搵到摘要表，年度唔連續」。
-2. 退保發還金額（或「退保發還總額」）嗰張表通常分三欄：「保證金額」、「非保證金額（終期紅利）」、「總額」——
-   分別對應guaranteedCashValue／nonGuaranteedCashValue／totalCashValue三個欄位，三者關係通常係
-   guaranteedCashValue + nonGuaranteedCashValue = totalCashValue，請盡量三個都填，唔好淨係填總額。
-3. 如果文件有悲觀/樂觀情景(pessimistic/optimistic scenario)嘅額外表，呢次抽取淨係用「現時假設」(中間/原本)嗰套數字，
-   唔好用悲觀或樂觀情景嘅數字。
+2. 【唔同保險公司叫法好唔同，請睇意思、唔好死執字眼】呢份prompt用緊嘅係一套統一嘅概念名稱，
+   但唔同保險公司喺自己份文件入面會用好唔同嘅字眼去講同一樣嘢，你要識得對應返，唔可以淨係
+   搵某一個特定字眼搵唔到就當冇資料：
+   - guaranteedCashValue（保證現金價值）嘅常見叫法仲有：「保證退保價值」「退保發還—保證」
+     「保證金額(A)」「現金價值（保證）」「Guaranteed Cash Value」「Guaranteed Surrender Value」
+   - nonGuaranteedCashValue（非保證現金價值）嘅常見叫法仲有：「非保證金額」「終期紅利」
+     「非保證紅利」「紅利金額(B)」「Non-Guaranteed Cash Value」「Terminal Bonus」「Reversionary Bonus」
+   - totalCashValue（總現金價值／總退保價值）嘅常見叫法仲有：「總額」「總額(A)+(B)」「總現金總值」
+     「總退保發還」「退保價值」（如果文件淨係得一個冇分拆保證/非保證嘅「退保價值」欄，通常呢個
+     就係totalCashValue）「Total Cash Value」「Total Surrender Value」
+   - deathBenefit（身故賠償）嘅常見叫法仲有：「身故保障額」「保證身故賠償」「身故賠償總額」
+     「Death Benefit」「Sum Assured on Death」
+   退保發還金額嗰張表通常分三欄：保證金額／非保證金額（終期紅利）／總額——分別對應
+   guaranteedCashValue／nonGuaranteedCashValue／totalCashValue三個欄位，三者關係通常係
+   guaranteedCashValue + nonGuaranteedCashValue = totalCashValue，請盡量三個都填，唔好淨係填總額；
+   但如果文件本身就只得一個冇拆開保證/非保證嘅「退保價值」數字，就將佢填入totalCashValue，
+   guaranteedCashValue／nonGuaranteedCashValue填null，唔好亂咁假設拆分。
+3. 【只要「現時假設」／「基本」情景，唔好攞悲觀或樂觀嗰set數字】好多文件除咗主要嘅數字表之外，
+   仲會有額外嘅情景對比（通常喺文件後段或者獨立章節），標題可能係「悲觀情景」「樂觀情景」
+   「保守情景」「進取情景」「低息/高息情景」「Pessimistic／Optimistic Scenario」「Best／Worst Case」
+   「Alternative Scenario」等。呢次抽取淨係用文件入面預設、主要、冇特別標示做情景嘅嗰一套
+   數字（通常就係文件開頭嗰份主要摘要表／詳細表嘅數字，唔使特登去搵呢啲額外情景表），
+   如果唔肯定邊張係主要表、邊張係情景對比表，優先揀「冇被標題講明係情景/scenario」嗰張。
 4. 【保費 vs 保額／身故賠償 —— 好容易混淆，請格外小心】singlePremiumAmount（一筆過保費）同faceAmount
    （投保額／身故賠償額）係完全唔同嘅兩件事，唔可以混淆：
    - 一筆過保費通常喺文件封面／保單資料摘要頁，以一個「獨立、只出現一次」嘅數字顯示，標題通常係
@@ -106,16 +124,17 @@ const EXTRACTION_SYSTEM_PROMPT = `你係一個專門閱讀香港保險公司「�
    - 一筆過保費請務必去文件封面／保單資料頁搵嗰個「只出現一次」嘅獨立數字，如果搵唔到清晰獨立
      嘅保費數字，寧願將singlePremiumAmount填null並喺extractionNotes講明「搵唔到獨立嘅保費數字，
      懷疑逐年表入面嗰個重複數字係保額而唔係保費」，都好過亂咁將保額數字當保費填錯。
-5. 【yearlyData只需要抽呢14個保單年度，唔使逐行抽晒成份文件】下游系統只會用到第
-   1、2、3、4、5、10、15、20、25、30、35、40、45、50年呢14個「錨點年度」嘅數字，
-   文件入面如果有一個涵蓋哂第1年到第50年（甚至附加按「投保時年齡」ANB/Attained Age
-   標示嘅額外行）嘅超長詳細表，你唔需要、亦都唔應該逐行抄晒成份表──淨係搵返呢14個
-   年度對應嗰幾行，填落yearlyData就夠。文件通常喺前幾頁會有一個「摘要表」剛好就係
-   呢14個（或者接近）年度，如果搵到呢個摘要表，直接用佢就最快最準；如果冇摘要表，
-   先至去詳細表入面逐一搵返呢14個年度嘅數字。千祈唔好因為想「盡量齊全」而將詳細表
-   成50行都抄一次——咁樣做只會令你答得慢好多（容易撞到API時間上限）、亦都唔會提高
-   準確度，因為多餘嘅年度下游根本用唔著、會被直接丟棄。但係呢14個年度入面，見到幾多
-   就要盡量填幾多，唔可以隨便淨係填一兩個就當交咗差。
+5. 【yearlyData只需要抽呢18個保單年度，唔使逐行抽晒成份文件】下游系統只會用到第
+   1、2、3、4、5、6、7、8、9、10、15、20、25、30、35、40、45、50年呢18個「錨點年度」嘅數字
+   （首10年要逐年齊全，由第11年開始先至隔幾年一個錨點），文件入面如果有一個涵蓋哂第1年
+   到第50年（甚至附加按「投保時年齡」ANB/Attained Age標示嘅額外行）嘅超長詳細表，你唔需要、
+   亦都唔應該逐行抄晒成份表──淨係搵返呢18個年度對應嗰幾行，填落yearlyData就夠。文件通常
+   喺前幾頁會有一個「摘要表」，但要注意好多保單嘅摘要表其實淨係得第1,2,3,4,5,10,15,20,25,30年
+   呢啲跳躍年度，冇列齊第6-9年；如果摘要表冇列到第6-9年，請務必去「詳細說明」嗰張逐年連續
+   嘅表入面搵返第6、7、8、9年嘅數字，唔可以因為摘要表冇就當冇資料、留空咗首10年入面任何一年。
+   千祈唔好因為想「盡量齊全」而將詳細表成50行都抄一次——咁樣做只會令你答得慢好多（容易撞到
+   API時間上限）、亦都唔會提高準確度，因為多餘嘅年度下游根本用唔著、會被直接丟棄。但係呢18個
+   年度入面，見到幾多就要盡量填幾多（尤其首10年，一年都唔可以漏），唔可以隨便淨係填一兩個就當交咗差。
 6. yearlyData入面嘅"year"必須係真正嘅JSON number（例如1、10、30），唔可以係字串（唔可以係"1"、"10"），
    其他數字欄位（guaranteedCashValue／nonGuaranteedCashValue／totalCashValue／deathBenefit／
    singlePremiumAmount／annualPremium／faceAmount）都必須係真正number，唔可以加引號變成字串。
