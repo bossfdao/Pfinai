@@ -2622,7 +2622,7 @@
                   <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
                 </div>
                 <div class="chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
-                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖表以每個指標喺「現行利率、到期（第<span id="pmcFinalYear"></span>年）融資後」嘅數值定為100%基準，令三個唔同單位（倍數／%／金額）嘅指標可以放喺同一條軸比較相對走勢；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響）。</p>
+                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖表以每個指標喺「現行利率、到期（第<span id="pmcFinalYear"></span>年）融資後」嘅數值定為100%基準，令三個唔同單位（倍數／%／金額）嘅指標可以放喺同一條軸比較相對走勢；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後可以係好大嘅負數，圖表顯示範圍已鎖定方便閱讀，實際數字請留意hover提示或參考上方逐年試算表。</p>
               </div>
             </div>
           </div>
@@ -5154,7 +5154,10 @@
         },
         scales:{
           x:{ grid:{ color:p.gridFaint }, ticks:{ color:p.tick, font:{size:10.5} } },
-          y:{ grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:11}, callback:function(v){ return v+'%'; } },
+          // 固定y軸範圍：IRR喺保單首1-2年因為融資成本集中、年期短，年化後可以係好大嘅負數（例如-80%），
+          // 如果照實際數值自動調整軸會令其他線全部壓扁睇唔到。呢度將顯示範圍鎖定喺一個合理閱讀區間，
+          // 超出範圍嘅線會喺頂/底被視覺剪裁，但hover tooltip同線尾標籤依然顯示返實際未剪裁嘅數值。
+          y:{ min:-150, max:220, grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:11}, callback:function(v){ return v+'%'; } },
             title:{ display:true, text:'佔到期（現行利率）融資後數值嘅百分比', color:p.tick, font:{size:10} } }
         }
       }
