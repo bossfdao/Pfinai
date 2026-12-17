@@ -2351,6 +2351,14 @@
   .achip.active small{color:var(--gold-soft);}
   .achip:hover{border-color:var(--gold-soft);}
 
+  /* 人壽槓桿／IRR／淨回報 合併走勢圖 — 互動legend chip */
+  .pmc-legend .achip{flex:none; min-width:auto;}
+  .pmc-legend .achip.pmc-off{opacity:.4;}
+  .pmc-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle;}
+  .pmc-line{display:inline-block; width:14px; height:2px; margin-right:6px; vertical-align:middle; background:var(--ink-dim);}
+  .pmc-line.dash{height:0; border-top:2px dashed var(--ink-dim); background:none;}
+  .pmc-divider{width:1px; height:18px; background:var(--border); margin:0 2px; align-self:center;}
+
   /* 頂部資料收合 */
   .info-collapse-toggle{display:flex; justify-content:space-between; align-items:center; width:calc(100% - 96px); margin:26px 48px 0; background:none; border:none; cursor:pointer; font-family:var(--font-display); font-size:13px; color:var(--ink-dim); padding:6px 0;}
   .info-collapse-toggle .chev{transition:transform .2s; color:var(--ink-faint); font-size:12px;}
@@ -2590,18 +2598,31 @@
             </div>
           </div>
           <div style="margin-top:16px;">
-            <button type="button" class="yr-chart-toggle" id="pfMasterChartToggleBtn">顯示圖表（淨回報／IRR，融資後）▾</button>
+            <button type="button" class="yr-chart-toggle" id="pfMasterChartToggleBtn">顯示圖表（人壽槓桿／IRR／淨回報，逐年走勢）▾</button>
             <div id="pfMasterChartBox" style="display:none; margin-top:14px;">
               <div class="chart-card">
                 <div class="ch-head">
-                  <h3>淨回報／IRR（融資後，逐年）</h3>
-                  <div class="legend-row">
-                    <div class="legend-item"><span class="legend-dot" style="background:var(--gold)"></span>淨回報（左軸，US$）</div>
-                    <div class="legend-item"><span class="legend-dot" style="background:var(--red)"></span>淨回報為負數年份</div>
-                    <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>IRR（右軸，%）</div>
-                  </div>
+                  <h3>人壽槓桿／IRR／淨回報（逐年走勢，指數化合併圖）</h3>
                 </div>
-                <div class="chart-wrap" style="height:280px;"><canvas id="chartPfMasterCombined"></canvas></div>
+                <div class="legend-row pmc-legend" id="pfMasterLegendRow" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                  <button type="button" class="achip pmc-metric" data-metric="0" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-dot" style="background:#E8B23D"></span>人壽槓桿</button>
+                  <button type="button" class="achip pmc-metric" data-metric="1" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-dot" style="background:#4FA8E8"></span>IRR</button>
+                  <button type="button" class="achip pmc-metric" data-metric="2" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-dot" style="background:#3DD68C"></span>淨回報</button>
+                  <span class="pmc-divider"></span>
+                  <button type="button" class="achip pmc-state" data-state="before" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-line dash"></span>融資前</button>
+                  <button type="button" class="achip pmc-state" data-state="after" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-line solid"></span>融資後</button>
+                </div>
+                <div class="angle-chip-row" id="pfMasterRateRow" role="group" style="margin-bottom:12px;">
+                  <button type="button" class="achip pmr-btn" data-d="-3" style="flex:none; min-width:auto; padding:6px 14px;">-3%</button>
+                  <button type="button" class="achip pmr-btn" data-d="-2" style="flex:none; min-width:auto; padding:6px 14px;">-2%</button>
+                  <button type="button" class="achip pmr-btn" data-d="-1" style="flex:none; min-width:auto; padding:6px 14px;">-1%</button>
+                  <button type="button" class="achip pmr-btn active" data-d="0" style="flex:none; min-width:auto; padding:6px 14px;">現行利率</button>
+                  <button type="button" class="achip pmr-btn" data-d="1" style="flex:none; min-width:auto; padding:6px 14px;">+1%</button>
+                  <button type="button" class="achip pmr-btn" data-d="2" style="flex:none; min-width:auto; padding:6px 14px;">+2%</button>
+                  <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
+                </div>
+                <div class="chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
+                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖表以每個指標喺「現行利率、到期（第<span id="pmcFinalYear"></span>年）融資後」嘅數值定為100%基準，令三個唔同單位（倍數／%／金額）嘅指標可以放喺同一條軸比較相對走勢；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響）。</p>
               </div>
             </div>
           </div>
@@ -5031,60 +5052,161 @@
     });
   }
 
-  // 總表下面的圖表：淨回報／IRR（融資後）合併做一張雙軸圖，逐年走勢（現行利率，同年度卡片的利率敏感度情景無關）。
-  // 淨回報線用segment上色：淨回報為負數的年份顯示紅色，一眼看出「首幾年其實是負數」，不會因為後期數值大好多而看起來好像由零開始。
+  // 總表下面的圖表：人壽槓桿／IRR／淨回報 三個指標合併做一張圖，逐年走勢。
+  // 三個指標單位唔同（倍數／%／金額）無法共用一條軸，所以指數化：每條線 ÷「現行利率、到期（最終年）融資後」
+  // 嘅固定數值 ×100，即「依家行到到期時嘅幾多%」。呢個base係固定嘅，唔會因為撳咗利率情景掣而變動，
+  // 咁樣先睇得出利率上升時「融資後」條線相對目標跌幾多（利率敏感度）。
+  // 融資前3條虛線本身冇借貸，唔受利率情景影響，只有融資後3條實線會跟住上面嘅利率chip郁。
+  var PMC_OFF_METRICS = {}, PMC_OFF_STATES = {}, PMC_RATE_DELTA = 0;
+
+  function pmcFinalYear(){ return YR_ANCHORS[YR_ANCHORS.length-1]; }
+
+  // 線尾直接標名＋數值，淨係標實線（融資後），避免6條線一齊標太亂
+  var pmcEndLabelPlugin = {
+    id:'pmcEndLabels',
+    afterDatasetsDraw(chart){
+      var ctx = chart.ctx;
+      chart.data.datasets.forEach(function(ds, i){
+        if(ds.borderDash || chart.getDatasetMeta(i).hidden) return;
+        var meta = chart.getDatasetMeta(i);
+        var pt = meta.data[meta.data.length-1];
+        if(!pt) return;
+        ctx.save();
+        ctx.font = '600 11px "IBM Plex Sans HK", sans-serif';
+        ctx.fillStyle = ds.borderColor;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ds.shortLabel+' '+ds.data[ds.data.length-1]+'%', pt.x+8, pt.y);
+        ctx.restore();
+      });
+    }
+  };
+  // 垂直年期參考線，跟住hover/tooltip嘅active位置
+  var pmcCrosshairPlugin = {
+    id:'pmcCrosshair',
+    afterDraw(chart){
+      var active = chart.tooltip && chart.tooltip._active;
+      if(!active || !active.length) return;
+      var x = active[0].element.x, ya = chart.scales.y, ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([3,3]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(169,189,175,.35)';
+      ctx.moveTo(x, ya.top);
+      ctx.lineTo(x, ya.bottom);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
   function renderPfMasterChart(){
     try{
     var ctx = document.getElementById('chartPfMasterCombined');
     if(!ctx) return;
     var p = cp();
     var years = pfChipYears();
-    var rows = years.map(function(y){ return pfEffCompute(y); });
-    var netData = rows.map(function(r){ return r.netAfter; });
-    var irrData = rows.map(function(r){ return +(r.irrAfter*100).toFixed(2); });
-    var negColor = '#C25B52', posColor = '#C9A869';
+    var finalYear = pmcFinalYear();
+    var elFY = document.getElementById('pmcFinalYear');
+    if(elFY) elFY.textContent = finalYear;
+
+    var rowsCur = years.map(function(y){ return pfEffCompute(y, PMC_RATE_DELTA); });
+    var base = pfEffCompute(finalYear, 0); // 固定base：現行利率、到期年，唔受利率情景chip影響
+
+    function idx(v, baseV){ return baseV ? Math.round(v/baseV*1000)/10 : 0; }
+
+    var GOLD4 = '#E8B23D', BLUE4 = '#4FA8E8', GREEN4 = '#3DD68C';
+    var levBefore = rowsCur.map(function(r){ return idx(r.levBefore, base.levAfter); });
+    var levAfter  = rowsCur.map(function(r){ return idx(r.levAfter,  base.levAfter); });
+    var irrBefore = rowsCur.map(function(r){ return idx(r.irrBefore*100, base.irrAfter*100); });
+    var irrAfter  = rowsCur.map(function(r){ return idx(r.irrAfter*100,  base.irrAfter*100); });
+    var nrBefore  = rowsCur.map(function(r){ return idx(r.netBefore, base.netAfter); });
+    var nrAfter   = rowsCur.map(function(r){ return idx(r.netAfter,  base.netAfter); });
+
+    var datasets = [
+      { label:'人壽槓桿·融資前', shortLabel:'人壽槓桿', data:levBefore, borderColor:GOLD4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+        hidden: !!PMC_OFF_METRICS[0] || !!PMC_OFF_STATES.before },
+      { label:'人壽槓桿·融資後', shortLabel:'人壽槓桿', data:levAfter, borderColor:GOLD4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(232,178,61,.09)',
+        hidden: !!PMC_OFF_METRICS[0] || !!PMC_OFF_STATES.after },
+      { label:'IRR·融資前', shortLabel:'IRR', data:irrBefore, borderColor:BLUE4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+        hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.before },
+      { label:'IRR·融資後', shortLabel:'IRR', data:irrAfter, borderColor:BLUE4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(79,168,232,.09)',
+        hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.after },
+      { label:'淨回報·融資前', shortLabel:'淨回報', data:nrBefore, borderColor:GREEN4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+        hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.before },
+      { label:'淨回報·融資後', shortLabel:'淨回報', data:nrAfter, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
+        hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.after }
+    ];
+
     if(charts.pfMasterCombined) charts.pfMasterCombined.destroy();
     charts.pfMasterCombined = new Chart(ctx, {
       type:'line',
-      data:{ labels:years.map(function(y){ return '第'+y+'年'; }), datasets:[
-        { label:'淨回報（融資後，US$，左軸）', data:netData, yAxisID:'y',
-          borderColor:posColor, backgroundColor:'rgba(201,168,105,.12)', fill:true, tension:.3, pointRadius:3, borderWidth:2,
-          pointBackgroundColor:function(c){ var v=c.parsed&&c.parsed.y; return (typeof v==='number'&&v<0) ? negColor : posColor; },
-          segment:{
-            borderColor:function(c){ return (c.p0.parsed.y<0 || c.p1.parsed.y<0) ? negColor : posColor; }
-          }
-        },
-        { label:'IRR（融資後，%，右軸）', data:irrData, yAxisID:'y1',
-          borderColor:'#5BA37E', backgroundColor:'transparent', fill:false, tension:.3, pointRadius:2, pointBackgroundColor:'#5BA37E', borderWidth:2, borderDash:[5,3] }
-      ]},
+      data:{ labels:years.map(function(y){ return '第'+y+'年'; }), datasets:datasets },
+      plugins:[pmcEndLabelPlugin, pmcCrosshairPlugin],
       options:{
         responsive:true, maintainAspectRatio:false,
-        interaction:{ mode:'index', intersect:false },
-        plugins:{ legend:{display:false},
+        layout:{ padding:{ right:58 } }, // 留位畀線尾標籤
+        interaction:{ mode:'index', intersect:false }, // 滑鼠掂到條垂直年期線，顯示該年所有（未被legend隱藏嘅）線嘅數值
+        plugins:{
+          legend:{display:false},
           tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
-            callbacks:{ label:function(c){ return c.dataset.yAxisID==='y1' ? ('IRR（融資後）：'+c.parsed.y+'%') : ('淨回報（融資後）：'+yrFmtMoney(c.parsed.y)); } } }
+            mode:'index', intersect:false,
+            callbacks:{ label:function(c){ return '  '+c.dataset.label+'：'+c.parsed.y+'%'; } } }
         },
         scales:{
           x:{ grid:{ color:p.gridFaint }, ticks:{ color:p.tick, font:{size:10.5} } },
-          y:{ position:'left', grid:{ color:function(c){ return c.tick && c.tick.value===0 ? (p.tick) : p.grid; }, lineWidth:function(c){ return c.tick && c.tick.value===0 ? 1.5 : 1; } },
-            ticks:{ color:p.tick, font:{size:11}, callback:function(v){ return (v/1000)+'K'; } } },
-          y1:{ position:'right', grid:{ drawOnChartArea:false }, ticks:{ color:p.tick, font:{size:11}, callback:function(v){ return v+'%'; } } }
+          y:{ grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:11}, callback:function(v){ return v+'%'; } },
+            title:{ display:true, text:'佔到期（現行利率）融資後數值嘅百分比', color:p.tick, font:{size:10} } }
         }
       }
     });
     }catch(e){ console.warn('renderPfMasterChart failed', e); }
   }
 
+  // 互動legend（指標 + 融資前/後）同利率情景掣，各自獨立一set狀態變數，唔影響年度卡片嗰套（PF_RATE_DELTA）
+  function wirePfMasterChartControls(){
+    var legendRow = document.getElementById('pfMasterLegendRow');
+    if(legendRow && !legendRow.dataset.wired){
+      legendRow.dataset.wired = '1';
+      legendRow.querySelectorAll('.pmc-metric').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var m = Number(btn.dataset.metric);
+          PMC_OFF_METRICS[m] = btn.classList.toggle('pmc-off');
+          renderPfMasterChart();
+        });
+      });
+      legendRow.querySelectorAll('.pmc-state').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var s = btn.dataset.state;
+          PMC_OFF_STATES[s] = btn.classList.toggle('pmc-off');
+          renderPfMasterChart();
+        });
+      });
+    }
+    var rateRow = document.getElementById('pfMasterRateRow');
+    if(rateRow && !rateRow.dataset.wired){
+      rateRow.dataset.wired = '1';
+      var btns = rateRow.querySelectorAll('.pmr-btn');
+      btns.forEach(function(btn){
+        btn.addEventListener('click', function(){
+          PMC_RATE_DELTA = Number(btn.dataset.d) / 100;
+          btns.forEach(function(b){ b.classList.toggle('active', b===btn); });
+          renderPfMasterChart();
+        });
+      });
+    }
+  }
+
   function wireMasterChartCollapse(){
     var btn = document.getElementById('pfMasterChartToggleBtn');
     var box = document.getElementById('pfMasterChartBox');
     if(!btn || !box) return;
+    wirePfMasterChartControls();
     if(btn.dataset.wired) return;
     btn.dataset.wired = '1';
     btn.addEventListener('click', function(){
       var showing = box.style.display !== 'none';
       box.style.display = showing ? 'none' : 'block';
-      btn.textContent = showing ? '顯示圖表（淨回報／IRR，融資後）▾' : '隱藏圖表 ▴';
+      btn.textContent = showing ? '顯示圖表（人壽槓桿／IRR／淨回報，逐年走勢）▾' : '隱藏圖表 ▴';
       if(!showing) renderPfMasterChart();
     });
   }
