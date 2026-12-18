@@ -2622,7 +2622,7 @@
                   <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
                 </div>
                 <div class="chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
-                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">三個指標單位唔同（倍數／%／金額），圖表將每個指標嘅融資前＋融資後合併定位：兩者喺現行利率情景下嘅最低值＝-100，最高值＝+100，令三者可以放喺同一條軸比較「跑輸→追返上嚟」嘅完整形狀，同時確保融資前後嘅真實數值差距會如實反映喺兩條線嘅垂直距離上（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，參照區間亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數；到期（第<span id="pmcFinalYear"></span>年）數值可留意線尾標籤。</p>
+                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">IRR同淨回報嘅「融資後」已經計入「差額再投資」：融資後本金只需要首付，慳返嘅差額（=貸款金額）假設攞去做第二筆投資，年回報率暫以<b>6%</b>做示範假設（並非保證回報，向客戶展示時請按其風險取向調整呢個假設，並註明屬於假設數字），逐年複息累積後計返落去淨回報同IRR——先符合「融資前後動用返同一筆總資金」嘅公平比較基礎。呢層計返之後，短期內因為差額投資仲細、同埋融資成本集中，優勢未必明顯，但年期越長，複息效果會逐步拉開同唔融資嘅距離。三個指標單位唔同（倍數／%／金額），圖表將每個指標嘅融資前＋融資後合併定位：兩者喺現行利率情景下嘅最低值＝-100，最高值＝+100，令三者可以放喺同一條軸比較完整形狀，同時確保融資前後嘅真實數值差距會如實反映喺兩條線嘅垂直距離上（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，參照區間亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數；到期（第<span id="pmcFinalYear"></span>年）數值可留意線尾標籤。</p>
               </div>
             </div>
           </div>
@@ -4462,16 +4462,26 @@
     document.addEventListener('click', function(){ menu.classList.remove('open'); });
   }
 
+  // 注意：原本呢度淨係用「table[t] !== undefined」判斷個年度有冇數，但示範數據（DEMO_CV_GUAR／
+  // DEMO_BONUS／DEMO_DB_GUAR）淨係填咗第1,2,3,4,5,10年，YR_ANCHORS卻包埋第6,7,8,9年做錨點，
+  // 搞到YR_CV_MID/YR_DB_MID呢幾年嘅數值喺set up嗰陣已經係undefined+undefined=NaN——而NaN !==
+  // undefined係true，所以舊版邏輯會直接攞住個NaN返去，令呢幾年嘅IRR/淨回報全部計錯（IRR solver
+  // 仲會因為NaN嘅cashflow而輸出好離譜嘅garbage值）。而家改做連lo/hi搜尋都跳過冇效數值嘅錨點，
+  // 確保任何缺漏年度（示範數據或者未來導入嘅真實illustration都可能唔齊）一律會老實咁喺有效錨點
+  // 之間做插值，唔會將NaN直接傳落去。
   function interpOverAnchors(table, anchors, t){
-    if(table[t] !== undefined) return table[t];
+    function valid(y){ return typeof table[y]==='number' && !isNaN(table[y]); }
+    if(valid(t)) return table[t];
     var lo=null, hi=null;
     for(var i=0;i<anchors.length;i++){
       var y = anchors[i];
+      if(!valid(y)) continue;
       if(y<=t) lo=y;
       if(y>=t && hi===null) hi=y;
     }
-    if(lo===null) lo=anchors[0];
-    if(hi===null) hi=anchors[anchors.length-1];
+    if(lo===null) lo=hi;
+    if(hi===null) hi=lo;
+    if(lo===null) return NaN;
     if(lo===hi) return table[lo];
     var frac=(t-lo)/(hi-lo);
     return table[lo] + (table[hi]-table[lo])*frac;
@@ -5128,6 +5138,24 @@
     }
   };
 
+  // 「差額再投資」假設：融資前後應該用返同一筆總資金（首付＋貸款金額＝總保費）先公平比較。
+  // 融資策略將貸款呢部分（= 慳返嘅首付差額）攞去做第二筆投資（假設年回報率 PMC_ALT_R），
+  // 逐年複息增值；融資前冇呢部分（全數自付保費，冇多出資金做第二筆投資）。
+  // 冇計呢層之前，「淨回報（融資後）」淨係扣咗利息成本、冇計返差額資金嘅潛在回報，
+  // 會顯示融資後長遠淨回報反而低過融資前（因為利息係實際成本），容易俾人誤會「融資長遠無著數」；
+  // 計返呢層先會見到：短期因為差額投資仲細、優勢唔明顯，但年期越長複息效果越大，拉開同唔融資嘅距離。
+  // 注意：PMC_ALT_R暫時用緊一個固定示範數字，並非保證回報，實際應用時應按客戶風險取向調整，
+  // 向客戶展示時務必註明呢個係假設數字，唔係承諾回報。
+  var PMC_ALT_R = 0.06;
+  function pmcOppAdjust(r, t){
+    var altVal = NEW_LOAN * Math.pow(1+PMC_ALT_R, t);
+    var netAfterOpp = r.netAfter + altVal; // 保單淨值（已扣利息成本）+ 差額投資複息增值
+    var cf = [-(NEW_DOWN+NEW_FEE+NEW_LOAN)]; // 總資金 = 首付+貸款金額 = 總保費，同「融資前」公平比較
+    for(var i=1;i<t;i++) cf.push(-r.effR*NEW_LOAN);
+    cf.push((r.cv - NEW_LOAN - r.effR*NEW_LOAN) + altVal);
+    return { netAfterOpp:netAfterOpp, irrAfterOpp:solveIRR(cf) };
+  }
+
   function renderPfMasterChart(){
     try{
     var ctx = document.getElementById('chartPfMasterCombined');
@@ -5138,8 +5166,14 @@
     var elFY = document.getElementById('pmcFinalYear');
     if(elFY) elFY.textContent = finalYear;
 
-    var rowsCur = years.map(function(y){ return pfEffCompute(y, PMC_RATE_DELTA); });
-    var baseRows = years.map(function(y){ return pfEffCompute(y, 0); }); // 現行利率全年度，用嚟定錨點（最低/最高值），唔受利率情景chip影響
+    function withOpp(y, rateDelta){
+      var r = pfEffCompute(y, rateDelta);
+      var opp = pmcOppAdjust(r, y);
+      r.netAfterOpp = opp.netAfterOpp; r.irrAfterOpp = opp.irrAfterOpp;
+      return r;
+    }
+    var rowsCur = years.map(function(y){ return withOpp(y, PMC_RATE_DELTA); });
+    var baseRows = years.map(function(y){ return withOpp(y, 0); }); // 現行利率全年度，用嚟定錨點（最低/最高值），唔受利率情景chip影響
 
     // 參照區間＝融資前＋融資後合併嘅最低／最高值（唔係淨係睇融資後），先至可以確保兩條線嘅
     // 真實數值差距（例如人壽槓桿融資前1.0倍 vs 融資後4.3倍）會如實反映喺垂直距離，唔會因為
@@ -5150,17 +5184,17 @@
     }
     var REF = {
       lev: rangeOf('levBefore','levAfter'),
-      irr: rangeOf('irrBefore','irrAfter'),
-      net: rangeOf('netBefore','netAfter')
+      irr: rangeOf('irrBefore','irrAfterOpp'),
+      net: rangeOf('netBefore','netAfterOpp')
     };
 
     var GOLD4 = '#E8B23D', BLUE4 = '#4FA8E8', GREEN4 = '#3DD68C';
     var levBeforeReal = rowsCur.map(function(r){ return r.levBefore; });
     var levAfterReal  = rowsCur.map(function(r){ return r.levAfter; });
     var irrBeforeReal = rowsCur.map(function(r){ return r.irrBefore; });
-    var irrAfterReal  = rowsCur.map(function(r){ return r.irrAfter; });
+    var irrAfterReal  = rowsCur.map(function(r){ return r.irrAfterOpp; });
     var nrBeforeReal  = rowsCur.map(function(r){ return r.netBefore; });
-    var nrAfterReal   = rowsCur.map(function(r){ return r.netAfter; });
+    var nrAfterReal   = rowsCur.map(function(r){ return r.netAfterOpp; });
 
     var levBefore = levBeforeReal.map(function(v){ return pmcScale(v, REF.lev); });
     var levAfter  = levAfterReal.map(function(v){ return pmcScale(v, REF.lev); });
@@ -5176,11 +5210,11 @@
         hidden: !!PMC_OFF_METRICS[0] || !!PMC_OFF_STATES.after },
       { label:'IRR·融資前', shortLabel:'IRR', data:irrBefore, real:irrBeforeReal, fmt:yrFmtPct, borderColor:BLUE4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
         hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.before },
-      { label:'IRR·融資後', shortLabel:'IRR', data:irrAfter, real:irrAfterReal, fmt:yrFmtPct, borderColor:BLUE4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(79,168,232,.09)',
+      { label:'IRR·融資後(計入差額再投資)', shortLabel:'IRR', data:irrAfter, real:irrAfterReal, fmt:yrFmtPct, borderColor:BLUE4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(79,168,232,.09)',
         hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.after },
       { label:'淨回報·融資前', shortLabel:'淨回報', data:nrBefore, real:nrBeforeReal, fmt:yrFmtMoney, borderColor:GREEN4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.before },
-      { label:'淨回報·融資後', shortLabel:'淨回報', data:nrAfter, real:nrAfterReal, fmt:yrFmtMoney, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
+      { label:'淨回報·融資後(計入差額再投資)', shortLabel:'淨回報', data:nrAfter, real:nrAfterReal, fmt:yrFmtMoney, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.after }
     ];
 
