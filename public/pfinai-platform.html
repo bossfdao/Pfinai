@@ -2242,8 +2242,13 @@
     .ps-ed-col{padding:18px 10px;}
   }
 
-  /* 人壽保額 KPI 加入後，改用彈性欄數 */
-  .kpi-row{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));}
+  /* 人壽保額 KPI 加入後，喺闊畫面（>860px）改用彈性欄數；呢條規則之前冇包喺media query入面，
+     曾經喺手機窄畫面都生效，將上面「手機固定2欄」嘅規則蓋咗——因為minmax(170px,1fr)喺iPhone
+     嗰種淨係得返~330px內容闊度嗰度，170px×2瞓唔落，auto-fit就自動縮返做1欄，搞到每張KPI卡
+     打晒直、要不斷scroll。而家限返喺闊畫面先生效，手機維持上面嘅2欄設定。 */
+  @media (min-width:861px){
+    .kpi-row{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));}
+  }
 
   /* 人壽保障槓桿比較 */
   .lev-hero{text-align:center; padding:4px 0 22px; border-bottom:1px solid var(--border); margin-bottom:22px;}
@@ -2264,7 +2269,10 @@
 
   /* 貸款條款明細 */
   .sec-label{margin:22px 48px -10px; font-size:11.5px; color:var(--ink-faint); letter-spacing:.5px;}
-  .client-strip{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+  /* 同上，呢條auto-fit規則而家淨係限喺闊畫面生效，唔再蓋過手機嘅2欄／清單式設定 */
+  @media (min-width:861px){
+    .client-strip{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+  }
 
   /* 現金價值／身故賠償 數據表 */
   .cv-table{width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;}
@@ -2366,6 +2374,42 @@
   .info-collapse.collapsed .info-collapse-body{display:none;}
   @media (max-width:720px){ .info-collapse-toggle{width:calc(100% - 44px); margin-left:22px; margin-right:22px;} }
 
+  /* ===== 手機版（≤480px）精簡排版 =====
+     目標：KPI卡／貸款條款明細喺手機原本每項都打晒直、不斷scroll，而家改做：
+     1) KPI卡維持2欄並排（已喺上面修正返），但再縮細padding／字體，等卡矮一截；
+     2) 「受保人資料」「貸款條款明細」兩個client-strip，由「一個個獨立大卡」改做
+        「清單式」——淨係靠一條幼線分隔每行，padding大幅收細，資訊密度高好多；
+     3) 頂部工具列（黑底白字／白底黑字、繁／简）收埋入一個「⚙ 顯示設定」掣，
+        手機淨係keep「分享連結」「圖片風格」「生成圖片」3個最常用嘅掣常駐。 */
+  /* 闊畫面預設：設定掣收埋唔顯示，兩個wrapper用display:contents令theme-toggle／lang-toggle
+     繼續直接做.doc-actions嘅flex子項，同改之前排版一模一樣。要放喺下面嗰個@media(max-width:480px)
+     之前，等手機嗰組覆寫規則source order排後、先至贏得到（同上面kpi-row/client-strip個bug一樣道理）。 */
+  .doc-settings-wrap{display:contents;}
+  .doc-settings-btn{display:none;}
+  .doc-settings-menu{display:contents;}
+
+  @media (max-width:480px){
+    .kpi{padding:13px 14px;}
+    .kpi .kl{font-size:10px; margin-bottom:6px; line-height:1.35;}
+    .kpi .kv{font-size:17px;}
+    .kpi .ks{font-size:9.5px; margin-top:4px; line-height:1.35;}
+    .kpi-row{gap:10px;}
+
+    .client-strip{display:block; padding:4px 18px; gap:0;}
+    .client-strip > div{padding:11px 0; border-bottom:1px solid var(--border);}
+    .client-strip > div:last-child{border-bottom:none;}
+    .client-strip .cf{font-size:10.5px; margin-bottom:3px;}
+    .client-strip .cv{font-size:12.5px; line-height:1.5;}
+    .client-strip .cv small{margin-top:2px!important;}
+
+    .doc-settings-wrap{display:inline-block; position:relative;}
+    .doc-settings-btn{display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border); color:var(--ink-dim); font-size:12.5px; padding:9px 14px; border-radius:8px; cursor:pointer; font-family:var(--font-body);}
+    .doc-settings-menu{display:none; position:absolute; top:calc(100% + 8px); left:0; min-width:190px; background:var(--surface); border:1px solid var(--border); border-radius:11px; box-shadow:0 24px 50px -14px rgba(0,0,0,.55); padding:10px; z-index:80; flex-direction:column; gap:10px;}
+    .doc-settings-menu.open{display:flex;}
+    .doc-settings-menu .theme-toggle, .doc-settings-menu .lang-toggle{width:100%;}
+    .doc-settings-menu .theme-btn, .doc-settings-menu .lang-btn{flex:1;}
+  }
+
   /* ② 極簡摘要款 — 槓桿/風險輔助樣式 */
   .lev-mini-row{display:flex; align-items:center; justify-content:center; gap:22px; padding:6px 0 10px;}
   .lev-mini{text-align:center;}
@@ -2411,13 +2455,18 @@
   <div class="doc-toolbar">
     <div class="eyebrow">核心資產 · 5 款插圖完整版本</div>
     <div class="doc-actions">
-      <div class="theme-toggle" role="group" aria-label="報告顏色風格">
-        <button type="button" class="theme-btn active" data-theme="dark">● 黑底白字</button>
-        <button type="button" class="theme-btn" data-theme="light">○ 白底黑字</button>
-      </div>
-      <div class="lang-toggle" role="group" aria-label="顯示語言">
-        <button type="button" class="lang-btn active" data-lang="tc">繁</button>
-        <button type="button" class="lang-btn" data-lang="sc">简</button>
+      <div class="doc-settings-wrap" id="docSettingsWrap">
+        <button type="button" class="doc-settings-btn" id="docSettingsBtn">⚙ 顯示設定</button>
+        <div class="doc-settings-menu" id="docSettingsMenu">
+          <div class="theme-toggle" role="group" aria-label="報告顏色風格">
+            <button type="button" class="theme-btn active" data-theme="dark">● 黑底白字</button>
+            <button type="button" class="theme-btn" data-theme="light">○ 白底黑字</button>
+          </div>
+          <div class="lang-toggle" role="group" aria-label="顯示語言">
+            <button type="button" class="lang-btn active" data-lang="tc">繁</button>
+            <button type="button" class="lang-btn" data-lang="sc">简</button>
+          </div>
+        </div>
       </div>
       <button type="button" onclick="window.__pfToast('已複製分享連結（示範）')">⎘ 分享連結</button>
       <div class="style-picker">
@@ -4445,6 +4494,21 @@
       menu.classList.remove('open');
     }
   };
+
+  // 手機版「⚙ 顯示設定」收合掣：撳開先顯示「黑底白字／白底黑字」「繁／简」，闊畫面唔會用到
+  // （嗰陣兩個wrapper用display:contents隱形，原本兩組掣照舊直接排喺.doc-actions度）。
+  function wireDocSettingsMenu(){
+    var btn = document.getElementById('docSettingsBtn');
+    var menu = document.getElementById('docSettingsMenu');
+    if(!btn || !menu || btn.dataset.wired) return;
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      menu.classList.toggle('open');
+    });
+    menu.addEventListener('click', function(e){ e.stopPropagation(); });
+    document.addEventListener('click', function(){ menu.classList.remove('open'); });
+  }
 
   function wireStylePicker(){
     var btn = document.getElementById('styleModeBtn');
@@ -7169,7 +7233,7 @@
     if(hash === 'proposal'){ wireThemeToggle(); wireLangToggle(); renderCashflowChart(); renderScenarioChart(); renderRateSensChart(); wireCashflowLegendToggle('cashflow'); }
     if(hash === 'propstyles') renderStyleAChart();
     if(hash === 'stylesix') wireStyleSixPage();
-    if(hash === 'proposal5'){ wireThemeToggle(); wireLangToggle(); wirePropTabs(); wireStylePicker(); renderCashflowChart5(); renderScenarioChart5(); renderRateSensChart5(); wireCashflowLegendToggle('cashflow5'); initYearFullTable(); renderCaseHeaderIntoDoc5(); wirePfSummaryFeature(); }
+    if(hash === 'proposal5'){ wireThemeToggle(); wireLangToggle(); wirePropTabs(); wireStylePicker(); wireDocSettingsMenu(); renderCashflowChart5(); renderScenarioChart5(); renderRateSensChart5(); wireCashflowLegendToggle('cashflow5'); initYearFullTable(); renderCaseHeaderIntoDoc5(); wirePfSummaryFeature(); }
     if(LANG_MODE === 'sc') enableSimplifiedMode();
     if(hash === 'workflow'){ wireModeTabs(); renderExtractDemo(); }
     if(hash === 'chat') wireChat();
