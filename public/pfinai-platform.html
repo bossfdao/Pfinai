@@ -2408,6 +2408,20 @@
     .doc-settings-menu.open{display:flex;}
     .doc-settings-menu .theme-toggle, .doc-settings-menu .lang-toggle{width:100%;}
     .doc-settings-menu .theme-btn, .doc-settings-menu .lang-btn{flex:1;}
+
+    /* 人壽槓桿／IRR／淨回報 合併圖：手機版「字多圖細」嘅問題——
+       掣同底部解釋文字本身唔會縮水太多，但個chart本身高度同desktop一樣得300px，
+       喺窄畫面對比之下就顯得好細。而家：(a) 圖表加高，等條線形狀睇得更清楚；
+       (b) 上面兩組掣（指標/狀態、利率情景）padding／字體縮細，卡片冇咁占地方，
+       (c) 底下個解釋段落字體都縮細少少——令個chart相對成張卡嘅視覺比重大返好多。 */
+    .pmc-chart-wrap{height:360px !important;}
+    .pmc-legend{gap:6px !important; margin-bottom:8px !important;}
+    .pmc-legend .achip{padding:5px 10px !important; font-size:11px !important;}
+    .pmc-divider{height:14px !important;}
+    #pfMasterRateRow{gap:6px !important; margin-bottom:10px !important;}
+    #pfMasterRateRow .achip{padding:5px 10px !important; font-size:11px !important;}
+    #pfMasterChartBox .chart-card{padding:16px 14px !important;}
+    #pfMasterChartBox > .chart-card > p{font-size:10px !important; line-height:1.5 !important;}
   }
 
   /* ② 極簡摘要款 — 槓桿/風險輔助樣式 */
@@ -2670,7 +2684,7 @@
                   <button type="button" class="achip pmr-btn" data-d="2" style="flex:none; min-width:auto; padding:6px 14px;">+2%</button>
                   <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
                 </div>
-                <div class="chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
+                <div class="chart-wrap pmc-chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
                 <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖中融資前／融資後嘅IRR同淨回報，同下面「年度回報分析」卡片、利率敏感度矩陣及效益分析摘要分享版用緊嘅係同一組數字（現金價值 − 總保費 − 累積利息嘅實際成本角度），確保全頁數字一致；淨回報已經由「絕對金額」改為「相對投入資金嘅回報率」（融資前 = 淨回報÷已繳總保費，融資後 = 淨回報÷首期自付金額），公式同「年度回報分析」卡片括號入面嗰個百分比一致。三個指標單位唔同（倍數／%／%），圖表將人壽槓桿、淨回報每個指標嘅融資前＋融資後合併定位：兩者喺現行利率情景下嘅最低值＝-100，最高值＝+100，令三者可以放喺同一條軸比較完整形狀，同時確保融資前後嘅真實數值差距會如實反映喺兩條線嘅垂直距離上（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。<b>IRR呢條線用緊特別嘅「分段」比例尺</b>：喺IRR融資後正式反超融資前嗰一年（圖上藍色虛直線標示）做分界——之前嘅年度（融資通常跑輸）視覺比例壓縮，之後嘅年度（融資通常跑贏）視覺比例放大，等到年期夠長、每年差距雖細但複息落嚟嘅長遠優勢喺圖上更加睇得出，唔會畀前段嘅大負數將之後嘅細優勢「攤薄」到睇唔見；呢個純粹係視覺處理，hover tooltip同線尾標籤顯示嘅永遠係真實IRR百分比。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，參照區間亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數；到期（第<span id="pmcFinalYear"></span>年）數值可留意線尾標籤。</p>
               </div>
             </div>
@@ -5201,11 +5215,23 @@
         if(labels[i].y - labels[i-1].y < minGap) labels[i].y = labels[i-1].y + minGap;
       }
       ctx.save();
-      ctx.font = '600 11px "IBM Plex Sans HK", sans-serif';
+      // 手機畫布闊度窄，右邊預留位好細，之前成日將標籤文字伸出畫布範圍外，被硬生生截斷
+      // （例如「人壽槓桿3」斷咗後面）。而家先量度返實際文字闊度，如果以慣常「線尾右邊8px」
+      // 起筆會爆出畫布，就改做靠右對齊、貼住畫布右邊內側畫，確保個標籤永遠完整留喺畫布入面。
+      var fontSize = chart.width < 420 ? 10 : 11;
+      ctx.font = '600 '+fontSize+'px "IBM Plex Sans HK", sans-serif';
       ctx.textBaseline = 'middle';
+      var rightEdge = chart.width - 4;
       labels.forEach(function(l){
         ctx.fillStyle = l.color;
-        ctx.fillText(l.text, l.x+8, l.y);
+        var w = ctx.measureText(l.text).width;
+        if(l.x + 8 + w > rightEdge){
+          ctx.textAlign = 'right';
+          ctx.fillText(l.text, rightEdge, l.y);
+        } else {
+          ctx.textAlign = 'left';
+          ctx.fillText(l.text, l.x+8, l.y);
+        }
       });
       ctx.restore();
     }
@@ -5351,6 +5377,13 @@
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.after }
     ];
 
+    // 手機畫布實際CSS闊度好窄（canvas本身用.pmc-chart-wrap個闊度），窄畫面要做兩件事：
+    // (a) 右邊留位由58px縮細，留返多啲闊度畀個plotting area（線尾標籤改咗做「爆位就靠右貼邊」，
+    //     唔再需要咁大固定留位）；(b) 長長一行Y軸標題文字隱藏，呢段純粹解釋文字，下面段落
+    //     已經完整覆述，窄畫面留返嚟淨係會谷窄條線實際畫嘅闊度，得不償失。
+    var cw = ctx.clientWidth || (ctx.parentElement && ctx.parentElement.clientWidth) || 0;
+    var isNarrow = cw > 0 && cw < 420;
+
     if(charts.pfMasterCombined) charts.pfMasterCombined.destroy();
     charts.pfMasterCombined = new Chart(ctx, {
       type:'line',
@@ -5358,7 +5391,7 @@
       plugins:[pmcEndLabelPlugin, pmcCrosshairPlugin, pmcCrossMarkerPlugin],
       options:{
         responsive:true, maintainAspectRatio:false,
-        layout:{ padding:{ right:58 } }, // 留位畀線尾標籤
+        layout:{ padding:{ right: isNarrow ? 12 : 58 } }, // 留位畀線尾標籤（窄畫面改靠右貼邊，唔使預留咁多）
         interaction:{ mode:'index', intersect:false }, // 滑鼠掂到條垂直年期線，顯示該年所有（未被legend隱藏嘅）線嘅數值
         plugins:{
           legend:{display:false},
@@ -5368,12 +5401,13 @@
             callbacks:{ label:function(c){ var ds=c.dataset; return '  '+ds.label+'：'+ds.fmt(ds.real[c.dataIndex]); } } }
         },
         scales:{
-          x:{ grid:{ color:p.gridFaint }, ticks:{ color:p.tick, font:{size:10.5} } },
+          x:{ grid:{ color:p.gridFaint }, ticks:{ color:p.tick, font:{size: isNarrow ? 9.5 : 10.5}, maxRotation: isNarrow ? 0 : 50 } },
           // y軸唔再係真實百分比，純粹係「相對位置」（-100＝現行利率下嘅最低位，+100＝現行利率、到期目標）；
           // 留少少buffer（-130~150）畀利率情景或融資前虛線偶爾超出返個參照區間嘅情況。
           // 實際數字（倍數／%／金額）一律睇hover tooltip或線尾標籤，唔會睇呢條軸嘅刻度。
-          y:{ min:-130, max:150, grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:11} },
-            title:{ display:true, text:'相對位置（現行利率：融資前後合併最低值=-100，最高值=+100）', color:p.tick, font:{size:10} } }
+          // 窄畫面隱藏呢行長標題文字（下面說明段落已經覆述），留返成條軸嘅闊度畀個plotting area。
+          y:{ min:-130, max:150, grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size: isNarrow ? 9.5 : 11} },
+            title:{ display: !isNarrow, text:'相對位置（現行利率：融資前後合併最低值=-100，最高值=+100）', color:p.tick, font:{size:10} } }
         }
       }
     });
