@@ -2622,7 +2622,7 @@
                   <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
                 </div>
                 <div class="chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
-                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖中融資前／融資後嘅IRR同淨回報，同下面「年度回報分析」卡片、利率敏感度矩陣及效益分析摘要分享版用緊嘅係同一組數字（現金價值 − 總保費 − 累積利息嘅實際成本角度），確保全頁數字一致。三個指標單位唔同（倍數／%／金額），圖表將每個指標嘅融資前＋融資後合併定位：兩者喺現行利率情景下嘅最低值＝-100，最高值＝+100，令三者可以放喺同一條軸比較完整形狀，同時確保融資前後嘅真實數值差距會如實反映喺兩條線嘅垂直距離上（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，參照區間亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數；到期（第<span id="pmcFinalYear"></span>年）數值可留意線尾標籤。</p>
+                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖中融資前／融資後嘅IRR同淨回報，同下面「年度回報分析」卡片、利率敏感度矩陣及效益分析摘要分享版用緊嘅係同一組數字（現金價值 − 總保費 − 累積利息嘅實際成本角度），確保全頁數字一致；淨回報已經由「絕對金額」改為「相對投入資金嘅回報率」（融資前 = 淨回報÷已繳總保費，融資後 = 淨回報÷首期自付金額），公式同「年度回報分析」卡片括號入面嗰個百分比一致。三個指標單位唔同（倍數／%／%），圖表將人壽槓桿、淨回報每個指標嘅融資前＋融資後合併定位：兩者喺現行利率情景下嘅最低值＝-100，最高值＝+100，令三者可以放喺同一條軸比較完整形狀，同時確保融資前後嘅真實數值差距會如實反映喺兩條線嘅垂直距離上（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。<b>IRR呢條線用緊特別嘅「分段」比例尺</b>：喺IRR融資後正式反超融資前嗰一年（圖上藍色虛直線標示）做分界——之前嘅年度（融資通常跑輸）視覺比例壓縮，之後嘅年度（融資通常跑贏）視覺比例放大，等到年期夠長、每年差距雖細但複息落嚟嘅長遠優勢喺圖上更加睇得出，唔會畀前段嘅大負數將之後嘅細優勢「攤薄」到睇唔見；呢個純粹係視覺處理，hover tooltip同線尾標籤顯示嘅永遠係真實IRR百分比。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，參照區間亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數；到期（第<span id="pmcFinalYear"></span>年）數值可留意線尾標籤。</p>
               </div>
             </div>
           </div>
@@ -4511,6 +4511,9 @@
 
   function yrFmtMoney(v){ return (v<0?'-':'') + CUR_SYM + Math.round(Math.abs(v)).toLocaleString(); }
   function yrFmtPct(v){ return (v===null || isNaN(v)) ? 'n/a' : (v*100).toFixed(1)+'%'; }
+  // 輸入已經係「百分比數值」（例如144.0代表144.0%），唔使再乘100——用嚟顯示淨回報相對投入資金嘅百分比
+  // （同「年度回報分析」卡片入面括號嗰個百分比、同總表嘅「淨回報（前／後）%」欄位，係同一條公式）。
+  function yrFmtPctNum(v){ return (v===null || isNaN(v)) ? 'n/a' : v.toFixed(1)+'%'; }
 
   // PF前基準（三個角度共用，同一張原始保單，整付保費）
   function baselineCompute(t){
@@ -5088,6 +5091,25 @@
     return -100 + (v - ref.min) / (ref.max - ref.min) * 200;
   }
 
+  // IRR專用嘅「分段」比例尺：喺IRR融資後正式反超融資前嗰一年做分界，之前嘅年度壓縮落
+  // [-100, IRR_SPLIT]呢一細截空間，之後嘅年度就放大擴展落[IRR_SPLIT, 100]呢一大截空間。
+  // 原因：保費融資首1-2年因為融資成本集中，IRR通常明顯跑輸全現金方案，但之後只要年期夠長，
+  // 即使每年IRR淨差距好細（例如零點幾個百分點），複息落嚟長遠都會帶嚟好大分別。用返同一條
+  // 線性比例尺嘅話，反超之後嘅細差距好容易畀前段嗰啲大負數「攤薄」到睇唔出，所以用戶要求將
+  // 反超之前嘅差距視覺上壓縮（反正嗰段本身都係跑輸，壓縮唔會掩蓋事實），反超之後嘅差距視覺
+  // 上放大，令長遠優勢更加突出。注意：呢個淨係影響線條喺圖表上嘅垂直位置，hover tooltip同線尾
+  // 標籤一律照舊顯示返真實IRR百分比，唔會因為呢個視覺調整而失真。
+  var IRR_SPLIT = -20;
+  function pmcScaleIRRSeg(v, idx, crossIdx, segRef){
+    if(crossIdx == null) return null; // 冇出現反超（全程贏或全程輸），交返俾正常pmcScale處理
+    var before = idx < crossIdx;
+    var seg = before ? segRef.before : segRef.after;
+    var lo = before ? -100 : IRR_SPLIT;
+    var hi = before ? IRR_SPLIT : 100;
+    if(seg.max === seg.min) return (lo+hi)/2;
+    return lo + (v - seg.min) / (seg.max - seg.min) * (hi - lo);
+  }
+
   // 線尾直接標名＋實際數值（用返本身單位：槓桿=倍、IRR=%、淨回報=金額），淨係標實線（融資後），
   // 避免6條線一齊標太亂；由於融資後3條線到期時一律企喺「相對位置+100」，標籤好大機會疊晒一齊，
   // 所以仲做咗簡單嘅垂直防疊：由上至下排序後，同上一個標籤距離少於14px就推低，保證個個都睇得到。
@@ -5137,6 +5159,32 @@
       ctx.restore();
     }
   };
+  // 喺IRR融資後正式反超融資前嗰一年，畫一條垂直提示線＋文字標籤，等用戶睇得出線條斜率
+  // 變化（壓縮／放大分界）嘅位置喺邊，唔會以為純粹係畫面故障。
+  var pmcCrossMarkerPlugin = {
+    id:'pmcCrossMarker',
+    afterDatasetsDraw(chart){
+      var cfg = chart.config.options.plugins && chart.config.options.plugins.pmcCrossMarker;
+      if(!cfg || cfg.idx == null || !chart.isDatasetVisible(cfg.datasetIndex)) return;
+      var meta = chart.getDatasetMeta(cfg.datasetIndex);
+      var pt = meta.data[cfg.idx];
+      if(!pt) return;
+      var ya = chart.scales.y, ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([2,3]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(79,168,232,.55)';
+      ctx.moveTo(pt.x, ya.top);
+      ctx.lineTo(pt.x, ya.bottom);
+      ctx.stroke();
+      ctx.font = '600 10px "IBM Plex Sans HK", sans-serif';
+      ctx.fillStyle = 'rgba(79,168,232,.9)';
+      ctx.textAlign = 'center';
+      ctx.fillText('IRR反超（此後比例放大）', pt.x, ya.top + 12);
+      ctx.restore();
+    }
+  };
 
   function renderPfMasterChart(){
     try{
@@ -5164,22 +5212,58 @@
     }
     var REF = {
       lev: rangeOf('levBefore','levAfter'),
-      irr: rangeOf('irrBefore','irrAfter'),
-      net: rangeOf('netBefore','netAfter')
+      irr: rangeOf('irrBefore','irrAfter')
     };
+
+    // 淨回報：由「絕對金額」改做「百分比」——相對投入資金嘅回報率，公式同「年度回報分析」卡片
+    // 括號入面嗰個百分比、同埋總表「淨回報（前／後）%」欄位完全一致：融資前 = 淨回報 ÷ 已繳總保費
+    // （YR_P）；融資後 = 淨回報 ÷ 首期自付金額（NEW_DOWN）。咁樣人壽槓桿（倍數）、IRR（%）、
+    // 淨回報（%）三條線單位更加接近，亦更加貼近用戶實際關心嘅「回報率」而唔係金額大小。
+    function pctOfDown(v){ return NEW_DOWN ? (v/NEW_DOWN*100) : 0; }
+    function pctOfPrem(v){ return YR_P ? (v/YR_P*100) : 0; }
+    REF.net = (function(){
+      var vals = baseRows.map(function(r){ return pctOfPrem(r.netBefore); })
+        .concat(baseRows.map(function(r){ return pctOfDown(r.netAfter); }));
+      return { min:Math.min.apply(null, vals), max:Math.max.apply(null, vals) };
+    })();
+
+    // 搵IRR融資後正式反超融資前嗰一年（以現行利率baseRows為準，唔隨利率情景掣郁，維持參照穩定）。
+    function rangeOfSlice(rows, beforeKey, afterKey){
+      var vals = rows.map(function(r){ return r[beforeKey]; }).concat(rows.map(function(r){ return r[afterKey]; }));
+      return { min:Math.min.apply(null, vals), max:Math.max.apply(null, vals) };
+    }
+    var irrCrossIdx = null;
+    for(var ci=0; ci<baseRows.length; ci++){
+      if(baseRows[ci].irrAfter >= baseRows[ci].irrBefore){ irrCrossIdx = ci; break; }
+    }
+    // 淨係喺顯示範圍入面真係見到「由輸變贏」嘅轉折（即第0年之後、最後一年之前）先至做分段視覺處理，
+    // 否則（全程贏或全程輸）冇「反超」可言，直接用返正常嘅全區間線性比例尺。
+    var irrSegRef = null;
+    if(irrCrossIdx != null && irrCrossIdx > 0 && irrCrossIdx < baseRows.length){
+      irrSegRef = {
+        before: rangeOfSlice(baseRows.slice(0, irrCrossIdx), 'irrBefore','irrAfter'),
+        after:  rangeOfSlice(baseRows.slice(irrCrossIdx), 'irrBefore','irrAfter')
+      };
+    } else {
+      irrCrossIdx = null;
+    }
+    function irrPos(v, idx){
+      var seg = irrSegRef ? pmcScaleIRRSeg(v, idx, irrCrossIdx, irrSegRef) : null;
+      return seg != null ? seg : pmcScale(v, REF.irr);
+    }
 
     var GOLD4 = '#E8B23D', BLUE4 = '#4FA8E8', GREEN4 = '#3DD68C';
     var levBeforeReal = rowsCur.map(function(r){ return r.levBefore; });
     var levAfterReal  = rowsCur.map(function(r){ return r.levAfter; });
     var irrBeforeReal = rowsCur.map(function(r){ return r.irrBefore; });
     var irrAfterReal  = rowsCur.map(function(r){ return r.irrAfter; });
-    var nrBeforeReal  = rowsCur.map(function(r){ return r.netBefore; });
-    var nrAfterReal   = rowsCur.map(function(r){ return r.netAfter; });
+    var nrBeforeReal  = rowsCur.map(function(r){ return pctOfPrem(r.netBefore); });
+    var nrAfterReal   = rowsCur.map(function(r){ return pctOfDown(r.netAfter); });
 
     var levBefore = levBeforeReal.map(function(v){ return pmcScale(v, REF.lev); });
     var levAfter  = levAfterReal.map(function(v){ return pmcScale(v, REF.lev); });
-    var irrBefore = irrBeforeReal.map(function(v){ return pmcScale(v, REF.irr); });
-    var irrAfter  = irrAfterReal.map(function(v){ return pmcScale(v, REF.irr); });
+    var irrBefore = irrBeforeReal.map(function(v, idx){ return irrPos(v, idx); });
+    var irrAfter  = irrAfterReal.map(function(v, idx){ return irrPos(v, idx); });
     var nrBefore  = nrBeforeReal.map(function(v){ return pmcScale(v, REF.net); });
     var nrAfter   = nrAfterReal.map(function(v){ return pmcScale(v, REF.net); });
 
@@ -5192,9 +5276,9 @@
         hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.before },
       { label:'IRR·融資後', shortLabel:'IRR', data:irrAfter, real:irrAfterReal, fmt:yrFmtPct, borderColor:BLUE4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(79,168,232,.09)',
         hidden: !!PMC_OFF_METRICS[1] || !!PMC_OFF_STATES.after },
-      { label:'淨回報·融資前', shortLabel:'淨回報', data:nrBefore, real:nrBeforeReal, fmt:yrFmtMoney, borderColor:GREEN4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
+      { label:'淨回報·融資前', shortLabel:'淨回報', data:nrBefore, real:nrBeforeReal, fmt:yrFmtPctNum, borderColor:GREEN4, borderDash:[4,3], borderWidth:1.5, pointRadius:2, pointHoverRadius:5, tension:.3,
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.before },
-      { label:'淨回報·融資後', shortLabel:'淨回報', data:nrAfter, real:nrAfterReal, fmt:yrFmtMoney, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
+      { label:'淨回報·融資後', shortLabel:'淨回報', data:nrAfter, real:nrAfterReal, fmt:yrFmtPctNum, borderColor:GREEN4, borderWidth:2.5, pointRadius:3, pointHoverRadius:6, tension:.3, fill:true, backgroundColor:'rgba(61,214,140,.09)',
         hidden: !!PMC_OFF_METRICS[2] || !!PMC_OFF_STATES.after }
     ];
 
@@ -5202,13 +5286,14 @@
     charts.pfMasterCombined = new Chart(ctx, {
       type:'line',
       data:{ labels:years.map(function(y){ return '第'+y+'年'; }), datasets:datasets },
-      plugins:[pmcEndLabelPlugin, pmcCrosshairPlugin],
+      plugins:[pmcEndLabelPlugin, pmcCrosshairPlugin, pmcCrossMarkerPlugin],
       options:{
         responsive:true, maintainAspectRatio:false,
         layout:{ padding:{ right:58 } }, // 留位畀線尾標籤
         interaction:{ mode:'index', intersect:false }, // 滑鼠掂到條垂直年期線，顯示該年所有（未被legend隱藏嘅）線嘅數值
         plugins:{
           legend:{display:false},
+          pmcCrossMarker: { idx: irrCrossIdx, datasetIndex: 3 },
           tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
             mode:'index', intersect:false,
             callbacks:{ label:function(c){ var ds=c.dataset; return '  '+ds.label+'：'+ds.fmt(ds.real[c.dataIndex]); } } }
