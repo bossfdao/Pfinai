@@ -4656,10 +4656,15 @@
     for(var i=1;i<t;i++) cf.push(-effR*NEW_LOAN);
     cf.push(cv - NEW_LOAN - effR*NEW_LOAN);
     var irrAfter = solveIRR(cf);
+    // 人壽槓桿嘅分子要用返「第t年」嘅總身故賠償（保證基本額＋非保證紅利／終期紅利逐年累積），
+    // 唔可以淨係用Day1果個固定數：終期紅利會逐年滾存，總賠償額理應逐年遞增，槓桿倍數先會跟住變化，
+    // 呢個正正係同「人壽保障槓桿比較」總表（masterCompute用緊嘅yrInterp(YR_DB_MID,t)）同一條公式，
+    // 保持全頁數字一致。
+    var dbAtT = yrInterp(YR_DB_MID, t);
     return {
-      t:t, cv:cv, effR:effR,
-      netBefore:netBefore, irrBefore:irrBefore, levBefore: NEW_DAY1_DB / YR_P,
-      netAfter:netAfter, irrAfter:irrAfter, levAfter: NEW_DAY1_DB / NEW_DOWN,
+      t:t, cv:cv, effR:effR, db:dbAtT,
+      netBefore:netBefore, irrBefore:irrBefore, levBefore: dbAtT / YR_P,
+      netAfter:netAfter, irrAfter:irrAfter, levAfter: dbAtT / NEW_DOWN,
       cumInt:cumInt, costAfter:costAfter
     };
   }
