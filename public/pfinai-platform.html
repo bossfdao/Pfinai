@@ -7036,17 +7036,45 @@
 
   window.__pfDownloadsNS = null;
   window.__pfDownloadsTried = false;
+  // 正式網站（Vercel獨立網域）冇window.claude呢個Artifact運行環境提供嘅downloads能力，
+  // 之前冇fallback會直接null，令「生成圖片」／PDF匯出喺正式網站100%失敗。
+  // 而家：冇window.claude嘅時候，改用瀏覽器原生Blob URL + <a download>嚟觸發下載，
+  // 呢個做法喺iOS Safari／Chrome／桌面瀏覽器都work（iOS較舊版本可能係開新分頁顯示圖
+  // 俾用戶長按儲存，而唔係直接落檔，但總之唔會再卡死喺「無法下載」）。
+  window.__pfFallbackDownloads = {
+    save: function(opts){
+      return new Promise(function(resolve, reject){
+        try{
+          var blob = opts && opts.data;
+          if(!blob){ reject(new Error('無檔案內容')); return; }
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = (opts && opts.filename) || 'download';
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+          resolve();
+        }catch(err){ reject(err); }
+      });
+    }
+  };
   window.__pfGetDownloads = function(){
     if(window.__pfDownloadsNS) return Promise.resolve(window.__pfDownloadsNS);
-    if(window.__pfDownloadsTried) return Promise.resolve(null);
-    if(!(window.claude && typeof window.claude.use === 'function')) return Promise.resolve(null);
+    if(window.__pfDownloadsTried) return Promise.resolve(window.__pfFallbackDownloads);
+    if(!(window.claude && typeof window.claude.use === 'function')){
+      window.__pfDownloadsTried = true;
+      return Promise.resolve(window.__pfFallbackDownloads);
+    }
     return window.claude.use('downloads').then(function(ns){
       window.__pfDownloadsTried = true;
       window.__pfDownloadsNS = ns;
       return ns;
     }).catch(function(){
       window.__pfDownloadsTried = true;
-      return null;
+      return window.__pfFallbackDownloads;
     });
   };
 
