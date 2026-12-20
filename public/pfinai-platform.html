@@ -2422,6 +2422,74 @@
     #pfMasterRateRow .achip{padding:5px 10px !important; font-size:11px !important;}
     #pfMasterChartBox .chart-card{padding:16px 14px !important;}
     #pfMasterChartBox > .chart-card > p{font-size:10px !important; line-height:1.5 !important;}
+
+    /* 「風格」切換（sk1～sk5／Excel表格風，由工具列◧圖片風格掣揀選）手機版大執位——
+       呢6款style全部都係跟住desktop嘅多欄grid／大padding設計，窄畫面擠埋一齊
+       會導致：大數字溢位、相鄰欄位文字互疊、逐年明細表格被.sk-stage嘅
+       overflow:hidden裁走右半部份。而家：(a)外層wrap同每款style嘅padding
+       大幅收細；(b)原本3～7欄嘅grid手機版收做1～2欄直向排；(c)所有逐年
+       明細表格唔再逼全部欄擠埋，改做表格自己內部橫向捲動。 */
+    #docStyleSkinWrap{padding:14px 10px 4px !important;}
+    .sk-back{font-size:12px; padding:8px 12px;}
+
+    /* ① 私人銀行極簡風 */
+    .sk1{padding:26px 18px;}
+    .sk1-name{font-size:23px;}
+    .sk1-sub{font-size:11px;}
+    .sk1-hr{margin:24px 0;}
+    .sk1-infogrid{grid-template-columns:1fr; gap:14px;}
+    .sk1-heroes{flex-direction:column; gap:20px;}
+    .sk1-hero{padding:0;}
+    .sk1-hv{font-size:22px;}
+    .sk1-vdiv{width:100%; height:1px; margin:0;}
+    .sk1-tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .sk1-tbl{min-width:420px;}
+
+    /* ② 科技 AI Dashboard風 */
+    .sk2{padding:22px 16px;}
+    .sk2-top{flex-direction:column; align-items:flex-start; gap:10px;}
+    .sk2-title{font-size:17px; margin-top:4px;}
+    .sk2-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+    .sk2-tile{padding:13px 12px;}
+    .sk2-tv{font-size:16px;}
+    .sk2-mrow{display:flex; overflow-x:auto; gap:8px; -webkit-overflow-scrolling:touch;}
+    .sk2-mcell{flex:0 0 66px;}
+    .sk2-tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .sk2-tbl{min-width:520px;}
+
+    /* ③ 時間敘事．人生旅程風 */
+    .sk3{padding:26px 18px;}
+    .sk3-h1{font-size:23px;}
+    .sk3-rail{padding-left:22px; margin-top:32px;}
+    .sk3-dot{left:-22px;}
+    .sk3-tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .sk3-tbl{min-width:420px;}
+
+    /* ④ 顧問分析．風險矩陣風 */
+    .sk4-bar{padding:12px 16px; flex-direction:column; align-items:flex-start; gap:4px; font-size:9.5px;}
+    .sk4-body{padding:18px;}
+    .sk4-h1{font-size:16px;}
+    .sk4-grid2{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .sk4-tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .sk4-tbl{min-width:560px;}
+
+    /* ⑤ 對決式比較風 — 兩欄左右對決改做上下疊，中間VS圓章改做縫位間嘅
+       靜態小標籤（唔再用position:absolute置中，否則疊落兩段文字中間）。 */
+    .sk5-head{padding:16px 18px;}
+    .sk5{grid-template-columns:1fr;}
+    .sk5-side{padding:26px 20px;}
+    .sk5-vs{position:static; transform:none; width:44px; height:44px; font-size:12px; margin:-14px auto 0; box-shadow:none;}
+
+    /* ⑥ Excel 表格風 — 原本「試算表」闊度遠超手機畫面，又俾.sk-stage嘅
+       overflow:hidden裁走右半部份；而家改做.skxl-gridwrap自己橫向捲動，
+       ribbon／sheet分頁列都容許橫向捲動，唔再被硬裁。 */
+    .skxl-titlebar{padding:9px 14px; font-size:11px;}
+    .skxl-ribbon{padding:0 14px; overflow-x:auto; white-space:nowrap;}
+    .skxl-formulabar{font-size:10px;}
+    .skxl-namebox{width:48px;}
+    .skxl-gridwrap{overflow-x:auto !important; -webkit-overflow-scrolling:touch;}
+    .skxl-grid{min-width:620px;}
+    .skxl-sheettabs{padding:6px 8px 0; overflow-x:auto;}
   }
 
   /* ② 極簡摘要款 — 槓桿/風險輔助樣式 */
