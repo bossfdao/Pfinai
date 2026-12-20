@@ -138,6 +138,7 @@
       <a href="#workflow"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M13.5 3v5h5"/><path d="M12 18v-6M9.3 14.7 12 12l2.7 2.7"/></svg>顧問輸入</a>
       <a href="#chat"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 8.3 18.5 10 13.7 11.7 12 16.5 10.3 11.7 5.5 10 10.3 8.3Z"/><path d="M18.5 15.5 19.3 17.7 21.5 18.5 19.3 19.3 18.5 21.5 17.7 19.3 15.5 18.5 17.7 17.7Z"/></svg>AI 助手</a>
       <a href="#admin"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5Z"/><path d="M3 12 12 16.5 21 12"/><path d="M3 16.5 12 21l9-4.5"/></svg>後台管理</a>
+      <a href="#compare"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v18M9 7H4.5a1.5 1.5 0 0 0-1.5 1.5v3A1.5 1.5 0 0 0 4.5 13H9M15 3v18M15 11h4.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H15"/></svg>產品比較</a>
       <a href="#proposal5"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="14" rx="1.6"/><path d="M7.5 15v-4M12 15V8.5M16.5 15v-6"/></svg>建議書完整版</a>
       <!-- 01 平台首頁：已移除導覽tab，改由左上角品牌標誌連結返回首頁 -->
       <!-- 03 AI建議書(舊版)／06 概念範本／07 建議書款式：暫時隱藏（MVP階段統一以08作為AI建議書成品），程式碼保留，日後可以隨時加返 <a href="#proposal">标籤 <a href="#templates">标籤 <a href="#propstyles">标籤 -->
@@ -3504,9 +3505,219 @@
 </template>
 
 
+<!-- ============================================================ -->
+<!-- VIEW: 10 產品比較（AI Product Comparison）—— 版面設計階段，       -->
+<!-- 以兩個具代表性嘅模擬產品數字示範排版，待版面確認後再接駁          -->
+<!-- 真實輸入（手動輸入或upload illustration）取代模擬數字。           -->
+<!-- ============================================================ -->
+<template id="tpl-compare">
+<style>
+  .cmp-shell{max-width:1120px; margin:0 auto; padding:40px 24px 90px;}
+  .cmp-head{padding:30px 48px 6px;}
+  .cmp-head .eyebrow{margin-bottom:12px;}
+  .cmp-head h1{font-family:var(--font-display); font-weight:500; font-size:30px;}
+  .cmp-head p{color:var(--ink-dim); font-size:13.5px; margin-top:10px; max-width:70ch;}
+
+  /* 揀產品列：暫時係靜態示意（版面設計階段），日後接駁返真實產品資料庫／上傳illustration */
+  .cmp-pickbar{margin:26px 48px 0; display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 18px;}
+  .cmp-pickbar .cmp-pick{display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-dim);}
+  .cmp-pickbar select{background:var(--bg-elev); border:1px solid var(--border); color:var(--ink); font:inherit; font-size:13px; padding:8px 12px; border-radius:8px; min-width:0; max-width:240px;}
+  .cmp-pickbar .cmp-pick-vs{color:var(--gold); font-weight:700; font-size:12px; letter-spacing:1px;}
+  .cmp-pickbar .btn{margin-left:auto; padding:10px 18px; font-size:12.5px;}
+
+  /* 兩欄 VS 對比頭 */
+  .cmp-vsrow{margin:26px 48px 0; display:grid; grid-template-columns:1fr auto 1fr; gap:0; align-items:stretch;}
+  .cmp-pcard{background:var(--surface); border:1px solid var(--border); padding:26px 26px 22px; position:relative; overflow:hidden;}
+  .cmp-pcard::before{content:''; position:absolute; top:0; left:0; right:0; height:3px;}
+  .cmp-pcard.a{border-radius:16px 0 0 16px; border-right:none;}
+  .cmp-pcard.a::before{background:linear-gradient(90deg,var(--blue),transparent);}
+  .cmp-pcard.b{border-radius:0 16px 16px 0;}
+  .cmp-pcard.b::before{background:linear-gradient(90deg,transparent,var(--gold));}
+  .cmp-ptag{display:inline-flex; align-items:center; gap:6px; font-size:10.5px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 10px; border-radius:999px; margin-bottom:14px;}
+  .cmp-pcard.a .cmp-ptag{background:rgba(92,141,179,.16); color:var(--blue);}
+  .cmp-pcard.b .cmp-ptag{background:var(--gold-dim); color:var(--gold);}
+  .cmp-pname{font-family:var(--font-display); font-size:19px; font-weight:500; line-height:1.4; margin-bottom:4px;}
+  .cmp-pinsurer{font-size:12.5px; color:var(--ink-dim); margin-bottom:18px;}
+  .cmp-pmetrics{display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; border-top:1px solid var(--border); padding-top:16px;}
+  .cmp-pm-label{font-size:10.5px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.6px; margin-bottom:4px;}
+  .cmp-pm-val{font-family:var(--font-num); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums;}
+  .cmp-pcard.b .cmp-pm-val{color:var(--gold-bright);}
+  .cmp-vsmid{display:flex; align-items:center; justify-content:center; width:56px; position:relative; z-index:2;}
+  .cmp-vsbadge{width:46px; height:46px; border-radius:50%; background:radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold) 60%, var(--gold-soft)); color:#1b1304; font-family:var(--font-display); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 6px var(--bg), 0 4px 18px rgba(0,0,0,.4);}
+
+  /* AI 智能比較摘要 */
+  .cmp-insight{margin:22px 48px 0; background:linear-gradient(155deg, rgba(201,168,105,.1), rgba(201,168,105,.03)); border:1px solid var(--gold-dim); border-radius:14px; padding:20px 24px;}
+  .cmp-insight-head{display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; letter-spacing:1px; color:var(--gold); text-transform:uppercase; margin-bottom:10px;}
+  .cmp-insight-head svg{width:15px; height:15px;}
+  .cmp-insight ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px;}
+  .cmp-insight li{font-size:13px; color:var(--ink-dim); line-height:1.6;}
+  .cmp-insight li b{color:var(--ink);}
+  .cmp-insight li .win-a{color:var(--blue); font-weight:600;}
+  .cmp-insight li .win-b{color:var(--gold-bright); font-weight:600;}
+
+  /* 逐項條款對比表 */
+  .cmp-tblwrap{margin:26px 48px 0;}
+  .cmp-tblwrap h3{font-family:var(--font-display); font-weight:500; font-size:17px; margin-bottom:16px;}
+  .cmp-table{width:100%; border-collapse:collapse; font-size:13px;}
+  .cmp-table th, .cmp-table td{padding:13px 14px; text-align:center; border-bottom:1px solid var(--border);}
+  .cmp-table thead th{font-size:10.5px; text-transform:uppercase; letter-spacing:.8px; color:var(--ink-faint); font-weight:600; border-bottom:1px solid var(--border);}
+  .cmp-table thead th.cmp-col-a{color:var(--blue);}
+  .cmp-table thead th.cmp-col-b{color:var(--gold);}
+  .cmp-table td.cmp-label{text-align:left; color:var(--ink-dim); font-size:12.5px;}
+  .cmp-table td.cmp-val{font-family:var(--font-num); font-variant-numeric:tabular-nums; font-weight:600;}
+  .cmp-table tbody tr.cmp-sep td{padding:8px 14px 5px; border-bottom:none; text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); font-weight:700; border-top:1px solid var(--border);}
+  .cmp-table tbody tr.cmp-sep:first-child td{border-top:none;}
+  .cmp-win{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:var(--green); color:#07170f; font-size:11px; font-weight:700; margin-left:6px; vertical-align:middle;}
+
+  .cmp-chartgrid{margin-top:26px; display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  .cmp-chartgrid .chart-card{height:320px; display:flex; flex-direction:column;}
+  .cmp-chartgrid .chart-card h3{font-family:var(--font-display); font-weight:500; font-size:15.5px; margin-bottom:4px;}
+  .cmp-chartgrid .chart-card p{font-size:11.5px; color:var(--ink-faint); margin-bottom:10px;}
+  .cmp-chartgrid .chart-wrap{flex:1; position:relative;}
+  .cmp-legend{display:flex; gap:16px; font-size:11px; color:var(--ink-dim); margin-bottom:8px; flex-wrap:wrap;}
+  .cmp-legend span{display:inline-flex; align-items:center; gap:6px;}
+  .cmp-legend i{width:16px; height:2.5px; border-radius:2px; display:inline-block;}
+  .cmp-legend i.dash{background-image:linear-gradient(90deg, currentColor 50%, transparent 50%); background-size:6px 2.5px;}
+
+  @media (max-width:860px){
+    .cmp-chartgrid{grid-template-columns:1fr;}
+  }
+  @media (max-width:480px){
+    .cmp-head{padding:20px 18px 4px;}
+    .cmp-head h1{font-size:22px;}
+    .cmp-pickbar{margin:18px 18px 0; padding:12px 14px; flex-direction:column; align-items:stretch;}
+    .cmp-pickbar .cmp-pick{justify-content:space-between; min-width:0; width:100%; box-sizing:border-box;}
+    .cmp-pickbar select{max-width:none; flex:1 1 0; min-width:0; width:0;}
+    .cmp-pickbar .cmp-pick-vs{text-align:center; width:100%; box-sizing:border-box;}
+    .cmp-pickbar .btn{margin-left:0; width:100%; justify-content:center;}
+
+    .cmp-vsrow{margin:18px 18px 0; grid-template-columns:1fr; gap:14px;}
+    .cmp-pcard.a, .cmp-pcard.b{border-radius:14px; border-right:1px solid var(--border);}
+    .cmp-vsmid{width:auto; height:0; position:relative;}
+    .cmp-vsbadge{position:absolute; top:-21px; left:50%; transform:translateX(-50%); width:38px; height:38px; font-size:12px; box-shadow:0 0 0 5px var(--bg), 0 4px 14px rgba(0,0,0,.4); z-index:3;}
+    .cmp-pcard{padding:22px 18px 18px;}
+    .cmp-pmetrics{grid-template-columns:1fr 1fr; gap:12px 8px;}
+    .cmp-pm-val{font-size:14.5px;}
+
+    .cmp-insight{margin:18px 18px 0; padding:16px 16px;}
+    .cmp-tblwrap{margin:22px 18px 0;}
+    .cmp-table{font-size:11.5px;}
+    .cmp-table th, .cmp-table td{padding:10px 6px;}
+    .cmp-table td.cmp-label{font-size:11px;}
+
+    .cmp-chartgrid{margin-left:18px; margin-right:18px; gap:14px;}
+    .cmp-chartgrid .chart-card{height:260px; padding:16px 14px!important;}
+  }
+</style>
+<div class="cmp-shell">
+  <div class="cmp-head">
+    <div class="eyebrow">PRODUCT COMPARISON · AI 智能產品比較</div>
+    <h1>保費融資產品比較 — 版面設計稿</h1>
+    <p>輸入兩份實際保單／illustration 後，AI 會自動抽取關鍵數字，並排對比保證與預計現金價值、IRR 走勢同融資可行性，幫業務員喺客戶面前用一眼睇晒嘅方式講解兩個方案嘅分別。以下為示範版面，數字為模擬假設。</p>
+  </div>
+
+  <div class="cmp-pickbar">
+    <div class="cmp-pick">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+      產品 A：
+      <select disabled><option>友邦保險（國際）· 「雋裕傳承」儲蓄計劃</option></select>
+    </div>
+    <span class="cmp-pick-vs">VS</span>
+    <div class="cmp-pick">
+      產品 B：
+      <select disabled><option>保誠保險 · 「雋瑞傳承」終身壽險計劃</option></select>
+    </div>
+    <button class="btn btn-ghost">⇅ 匯入 Illustration 比較</button>
+  </div>
+
+  <div class="cmp-vsrow">
+    <div class="cmp-pcard a">
+      <span class="cmp-ptag">產品 A</span>
+      <div class="cmp-pname">「雋裕傳承」儲蓄計劃</div>
+      <div class="cmp-pinsurer">友邦保險（國際）有限公司 · 終身壽險．分紅保單 · 美元保單</div>
+      <div class="cmp-pmetrics">
+        <div><div class="cmp-pm-label">建議總保費</div><div class="cmp-pm-val">US$1,000,000</div></div>
+        <div><div class="cmp-pm-label">首年人壽保額</div><div class="cmp-pm-val">US$1,050,000</div></div>
+        <div><div class="cmp-pm-label">參考融資LTV</div><div class="cmp-pm-val">70%</div></div>
+        <div><div class="cmp-pm-label">參考融資利率</div><div class="cmp-pm-val">4.20%</div></div>
+      </div>
+    </div>
+    <div class="cmp-vsmid"><div class="cmp-vsbadge">VS</div></div>
+    <div class="cmp-pcard b">
+      <span class="cmp-ptag">產品 B</span>
+      <div class="cmp-pname">「雋瑞傳承」終身壽險計劃</div>
+      <div class="cmp-pinsurer">保誠保險有限公司 · 終身壽險．分紅保單 · 美元保單</div>
+      <div class="cmp-pmetrics">
+        <div><div class="cmp-pm-label">建議總保費</div><div class="cmp-pm-val">US$1,000,000</div></div>
+        <div><div class="cmp-pm-label">首年人壽保額</div><div class="cmp-pm-val">US$1,180,000</div></div>
+        <div><div class="cmp-pm-label">參考融資LTV</div><div class="cmp-pm-val">65%</div></div>
+        <div><div class="cmp-pm-label">參考融資利率</div><div class="cmp-pm-val">4.35%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cmp-insight">
+    <div class="cmp-insight-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v2M12 19v2M5 5l1.5 1.5M17.5 17.5 19 19M3 12h2M19 12h2M5 19l1.5-1.5M17.5 6.5 19 5"/><circle cx="12" cy="12" r="4.5"/></svg>AI 智能比較結論</div>
+    <ul>
+      <li>長期現金增值：第20年<b>預計</b>現金價值 <span class="win-a">產品A 高出約7%</span>（US$1,980,000 對 US$1,850,000），適合重視長線複息增長嘅客戶。</li>
+      <li>保證成分：第20年<b>保證</b>現金價值同首年人壽保額均為 <span class="win-b">產品B 較高</span>，保守型客戶可能更傾向揀保證比例高嘅方案。</li>
+      <li>融資效率：產品A參考LTV較高（70% 對 65%）、融資利率較低（4.20% 對 4.35%），槓桿後嘅IRR提升幅度相對較大。</li>
+      <li>兩個方案喺第10年之前嘅帳面現金價值都低於已繳保費，呢個係保費融資策略常見嘅現象，需要向客戶清楚解釋提早退保嘅風險。</li>
+    </ul>
+  </div>
+
+  <div class="cmp-tblwrap">
+    <h3>逐項條款與數字對比</h3>
+    <table class="cmp-table">
+      <thead><tr><th class="cmp-col-a">產品 A</th><th>比較項目</th><th class="cmp-col-b">產品 B</th></tr></thead>
+      <tbody>
+        <tr class="cmp-sep"><td colspan="3">方案基本資料</td></tr>
+        <tr><td class="cmp-val">友邦保險（國際）</td><td class="cmp-label">保險公司</td><td class="cmp-val">保誠保險</td></tr>
+        <tr><td class="cmp-val">美元</td><td class="cmp-label">保單貨幣</td><td class="cmp-val">美元</td></tr>
+        <tr><td class="cmp-val">US$1,000,000</td><td class="cmp-label">建議總保費</td><td class="cmp-val">US$1,000,000</td></tr>
+        <tr><td class="cmp-val">US$1,050,000</td><td class="cmp-label">首年人壽保額<span class="cmp-win">✓</span></td><td class="cmp-val">US$1,180,000</td></tr>
+
+        <tr class="cmp-sep"><td colspan="3">現金價值（第10年／第20年）</td></tr>
+        <tr><td class="cmp-val">US$780,000</td><td class="cmp-label">第10年保證現金價值</td><td class="cmp-val">US$820,000<span class="cmp-win">✓</span></td></tr>
+        <tr><td class="cmp-val">US$1,120,000<span class="cmp-win">✓</span></td><td class="cmp-label">第10年預計總現金價值</td><td class="cmp-val">US$1,050,000</td></tr>
+        <tr><td class="cmp-val">US$950,000</td><td class="cmp-label">第20年保證現金價值</td><td class="cmp-val">US$1,050,000<span class="cmp-win">✓</span></td></tr>
+        <tr><td class="cmp-val">US$1,980,000<span class="cmp-win">✓</span></td><td class="cmp-label">第20年預計總現金價值</td><td class="cmp-val">US$1,850,000</td></tr>
+
+        <tr class="cmp-sep"><td colspan="3">內部回報率 IRR</td></tr>
+        <tr><td class="cmp-val">4.2%<span class="cmp-win">✓</span></td><td class="cmp-label">第10年IRR（預計）</td><td class="cmp-val">3.8%</td></tr>
+        <tr><td class="cmp-val">5.1%<span class="cmp-win">✓</span></td><td class="cmp-label">第20年IRR（預計）</td><td class="cmp-val">4.7%</td></tr>
+
+        <tr class="cmp-sep"><td colspan="3">保費融資參考</td></tr>
+        <tr><td class="cmp-val">70%<span class="cmp-win">✓</span></td><td class="cmp-label">參考融資成數（LTV）</td><td class="cmp-val">65%</td></tr>
+        <tr><td class="cmp-val">4.20%<span class="cmp-win">✓</span></td><td class="cmp-label">參考融資利率</td><td class="cmp-val">4.35%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cmp-chartgrid">
+    <div class="chart-card">
+      <h3>預計現金價值增長對比</h3>
+      <p>虛線為保證部分，實線為保證+非保證（現行假設）總值</p>
+      <div class="chart-wrap"><canvas id="chartCompareCV"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>內部回報率（IRR）對比</h3>
+      <p>以「預計」情景（含非保證紅利）計算</p>
+      <div class="chart-wrap"><canvas id="chartCompareIRR"></canvas></div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <div class="dico">!</div>
+    <p><b>重要提示：</b>以上為版面設計示範，所有數字均為模擬假設，並非任何實際產品之報價。本平台正式計算結果僅供參考，<b>實際條款以保險公司及銀行最終確認為準</b>。</p>
+  </div>
+</div>
+</template>
+
+
 <script>
 (function(){
-  var views = ['home','workflow','proposal','chat','admin','templates','propstyles','proposal5','workbench'];
+  var views = ['home','workflow','proposal','chat','admin','templates','propstyles','proposal5','workbench','compare'];
   var mainEl = document.getElementById('views');
   var charts = {};
   var docTheme = 'dark';
@@ -3720,6 +3931,66 @@
       }
     });
     }catch(e){ console.warn('renderScenarioChart failed', e); }
+  }
+
+  // 10 產品比較：版面設計階段用模擬數字，日後由真實輸入／illustration抽取數字取代，
+  // 但輸出畫面（表格＋呢兩個圖表）結構保持不變。
+  var CMP_YEARS = [0,5,10,15,20,25,30];
+  var CMP_A = { guar:[1000000,680000,780000,860000,950000,1080000,1220000], proj:[1000000,900000,1120000,1460000,1980000,2680000,3620000], irr:[null,1.1,4.2,4.8,5.1,5.3,5.5] };
+  var CMP_B = { guar:[1000000,730000,820000,930000,1050000,1180000,1330000], proj:[1000000,870000,1050000,1380000,1850000,2460000,3260000], irr:[null,0.6,3.8,4.3,4.7,4.9,5.1] };
+
+  function renderCompareCVChart(){
+    try{
+    var ctx = document.getElementById('chartCompareCV'); if(!ctx) return;
+    var p = cp();
+    charts.compareCV = new Chart(ctx, {
+      type:'line',
+      data:{ labels: CMP_YEARS.map(function(t){ return '第'+t+'年'; }),
+        datasets:[
+          { label:'產品A · 預計總值', data:CMP_A.proj, borderColor:'#5C8DB3', backgroundColor:'rgba(92,141,179,.12)', fill:true, tension:.3, borderWidth:2.4, pointRadius:0 },
+          { label:'產品A · 保證值', data:CMP_A.guar, borderColor:'#5C8DB3', borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false },
+          { label:'產品B · 預計總值', data:CMP_B.proj, borderColor:'#C9A869', backgroundColor:'rgba(201,168,105,.12)', fill:true, tension:.3, borderWidth:2.4, pointRadius:0 },
+          { label:'產品B · 保證值', data:CMP_B.guar, borderColor:'#C9A869', borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false }
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ display:false },
+          tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
+            callbacks:{ label:function(c){ return c.dataset.label+'：US$'+c.parsed.y.toLocaleString(); } } } },
+        scales:{
+          x:{ grid:{display:false}, ticks:{ color:p.legend, font:{size:10.5}, maxRotation:0, autoSkip:true } },
+          y:{ grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:10.5}, callback:function(v){ return (v/1e6).toFixed(1)+'M'; } } }
+        }
+      }
+    });
+    }catch(e){ console.warn('renderCompareCVChart failed', e); }
+  }
+
+  function renderCompareIRRChart(){
+    try{
+    var ctx = document.getElementById('chartCompareIRR'); if(!ctx) return;
+    var p = cp();
+    charts.compareIRR = new Chart(ctx, {
+      type:'line',
+      data:{ labels: CMP_YEARS.map(function(t){ return '第'+t+'年'; }),
+        datasets:[
+          { label:'產品A · IRR（預計）', data:CMP_A.irr, borderColor:'#5C8DB3', borderWidth:2.6, pointRadius:3, pointBackgroundColor:'#5C8DB3', tension:.3, spanGaps:true },
+          { label:'產品B · IRR（預計）', data:CMP_B.irr, borderColor:'#C9A869', borderWidth:2.6, pointRadius:3, pointBackgroundColor:'#C9A869', tension:.3, spanGaps:true }
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ display:false },
+          tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
+            callbacks:{ label:function(c){ return c.dataset.label+'：'+c.parsed.y+'%'; } } } },
+        scales:{
+          x:{ grid:{display:false}, ticks:{ color:p.legend, font:{size:10.5}, maxRotation:0, autoSkip:true } },
+          y:{ grid:{ color:p.grid }, ticks:{ color:p.tick, font:{size:10.5}, callback:function(v){ return v+'%'; } } }
+        }
+      }
+    });
+    }catch(e){ console.warn('renderCompareIRRChart failed', e); }
   }
 
   // 根據現時 YR_*／CASE 的真實（或已輸入）數字，計算 08建議書「現金流對比圖」的5條曲線。
@@ -7374,6 +7645,7 @@
     if(hash === 'chat') wireChat();
     if(hash === 'admin') wireAdminTabs();
     if(hash === 'workbench') wireWorkbench();
+    if(hash === 'compare'){ renderCompareCVChart(); renderCompareIRRChart(); }
 
     window.scrollTo(0,0);
   }
