@@ -2191,6 +2191,49 @@
   .disclaimer.severe p{color:var(--ink);}
   .disclaimer.severe b{color:var(--red);}
 
+  /* AI 智能推算 —— 唔係純計算結果，係AI根據產品條款／融資結構／同類案例數據
+     自動生成嘅判斷層（適合人群／風險提示／產品優勢／顧問建議），呢層先係PFin AI
+     真正嘅護城河。Phase 1示範版用模擬邏輯填充內容，日後接駁真實規則引擎／知識庫。 */
+  .ai-badge{display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; letter-spacing:.8px; padding:3px 10px 3px 8px; border-radius:999px; background:linear-gradient(90deg, rgba(92,141,179,.22), var(--gold-dim)); border:1px solid rgba(201,168,105,.4); color:var(--gold-bright); vertical-align:middle; margin-left:10px; text-transform:none;}
+  .ai-badge::before{content:'✦'; font-size:10px;}
+  .ai-infer{background:linear-gradient(165deg, rgba(92,141,179,.07), rgba(201,168,105,.05) 55%, transparent); border:1px solid var(--gold-dim); border-radius:16px; padding:26px 28px 24px; position:relative; overflow:hidden;}
+  .ai-infer::before{content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg, var(--blue), var(--gold));}
+  .ai-infer-top{display:flex; gap:24px; align-items:flex-start; padding-bottom:20px; border-bottom:1px solid var(--border);}
+  .ai-infer-summary{flex:1; display:flex; gap:14px; align-items:flex-start;}
+  .ai-infer-summary .aii{width:34px; height:34px; border-radius:10px; background:var(--gold-dim); color:var(--gold-bright); flex:none; display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .ai-infer-summary p{font-family:var(--font-display); font-size:16.5px; line-height:1.65; color:var(--ink); font-weight:400;}
+  .ai-infer-summary p b{color:var(--gold-bright); font-weight:600;}
+  .ai-infer-score{flex:none; width:118px; text-align:center;}
+  .ai-infer-score .ring{width:84px; height:84px; margin:0 auto 8px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; background:conic-gradient(var(--gold) calc(var(--sc,72)*1%), rgba(255,255,255,.08) 0);}
+  .ai-infer-score .ring::before{content:''; position:absolute; inset:7px; border-radius:50%; background:var(--bg-elev);}
+  .ai-infer-score .ring-wrap{display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; z-index:1;}
+  .ai-infer-score .ring-wrap b{font-family:var(--font-num); font-size:22px; color:var(--gold-bright); line-height:1;}
+  .ai-infer-score .ring-wrap small{font-size:9px; color:var(--ink-faint); margin-top:2px;}
+  .ai-infer-score .sl{font-size:10.5px; color:var(--ink-faint); letter-spacing:.4px;}
+
+  .ai-infer-grid{display:grid; grid-template-columns:1fr 1fr; gap:26px; padding:20px 0; border-bottom:1px solid var(--border);}
+  .ai-infer-col h4{font-size:11.5px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); font-weight:700; margin-bottom:12px;}
+  .ai-tag-row{display:flex; flex-wrap:wrap; gap:8px;}
+  .ai-tag{font-size:12px; padding:6px 12px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink-dim);}
+  .ai-adv-list{display:flex; flex-direction:column; gap:10px;}
+  .ai-adv-list li{display:flex; gap:9px; font-size:12.5px; color:var(--ink-dim); line-height:1.6; list-style:none;}
+  .ai-adv-list li::before{content:'✓'; color:var(--green); font-weight:700; flex:none;}
+
+  .ai-risk-wrap{padding:20px 0; border-bottom:1px solid var(--border);}
+  .ai-risk-row{display:flex; gap:12px; align-items:flex-start; padding:11px 0; border-top:1px solid var(--border);}
+  .ai-risk-row:first-of-type{border-top:none; padding-top:2px;}
+  .ai-risk-tag{flex:none; font-size:10px; font-weight:700; padding:3px 9px; border-radius:6px; letter-spacing:.3px; margin-top:1px;}
+  .ai-risk-row.high .ai-risk-tag{background:rgba(194,91,82,.18); color:#e8958c;}
+  .ai-risk-row.mid .ai-risk-tag{background:rgba(209,163,59,.18); color:var(--amber);}
+  .ai-risk-row p{font-size:12.5px; color:var(--ink-dim); line-height:1.65;}
+  .ai-risk-row p b{color:var(--ink);}
+
+  .ai-infer-follow{padding-top:18px;}
+  .ai-infer-follow ol{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;}
+  .ai-infer-follow li{font-size:12.5px; color:var(--ink-dim); line-height:1.6;}
+  .ai-infer-foot{margin-top:18px; padding-top:14px; border-top:1px dashed var(--border); font-size:10.5px; color:var(--ink-faint); line-height:1.7; display:flex; gap:8px; align-items:flex-start;}
+  .ai-infer-foot svg{flex:none; width:13px; height:13px; margin-top:1px; color:var(--gold-soft);}
+
   .doc-footer{padding:26px 48px 40px; display:flex; justify-content:space-between; align-items:center; color:var(--ink-faint); font-size:11px; border-top:1px solid var(--border); margin-top:30px;}
 
   /* 插圖款式（與 07 建議書款式頁一致） */
@@ -2491,6 +2534,16 @@
     .skxl-gridwrap{overflow-x:auto !important; -webkit-overflow-scrolling:touch;}
     .skxl-grid{min-width:620px;}
     .skxl-sheettabs{padding:6px 8px 0; overflow-x:auto;}
+
+    /* AI智能推算——手機版一開始就做埋，唔好等bug先改 */
+    .ai-infer{padding:18px 16px 16px;}
+    .ai-infer-top{flex-direction:column; align-items:stretch; gap:16px;}
+    .ai-infer-summary{align-items:flex-start;}
+    .ai-infer-summary p{font-size:14.5px;}
+    .ai-infer-score{width:100%; display:flex; align-items:center; gap:14px; justify-content:flex-start;}
+    .ai-infer-score .ring{margin:0;}
+    .ai-infer-score .sl{text-align:left;}
+    .ai-infer-grid{grid-template-columns:1fr; gap:18px;}
   }
 
   /* ② 極簡摘要款 — 槓桿/風險輔助樣式 */
@@ -2769,6 +2822,68 @@
           <div class="event-card ok"><div class="ey">第 20 年 · 保單期滿</div><div class="et">正常到期情境</div><div class="ed">保單滿期價值扣除尚餘貸款本金及利息後，淨值歸屬客戶，預期可全數覆蓋融資本息。</div></div>
           <div class="event-card risk"><div class="ey">持續監察</div><div class="et">保單價值 / 貸款比率（追加保證金）</div><div class="ed">若保單現金價值因非保證部分調整而下跌，銀行可能要求客戶追加抵押品或提前還款。</div></div>
           <div class="event-card risk"><div class="ey">利率波動</div><div class="et">銀行提前召回風險</div><div class="ed">融資利率為浮動利率，若市場利率大幅上升，將直接影響淨回報甚至侵蝕本金。</div></div>
+        </div>
+      </div>
+      <div class="doc-section" style="padding-left:0; padding-right:0;">
+        <h2><span class="n">5</span>AI 智能推算<span class="ai-badge">AI 生成 · Beta</span></h2>
+        <p class="sub">PFin AI 根據本方案之保單條款、融資結構，並參考同類產品歷史數據及業界經驗判斷邏輯，自動生成以下分析結論。本區塊為示範版本，正式版將接駁完整保險公司／銀行條款知識庫。</p>
+
+        <div class="ai-infer">
+          <div class="ai-infer-top">
+            <div class="ai-infer-summary">
+              <div class="aii">✦</div>
+              <p>呢個方案屬於<b>「高槓桿・跨貨幣套息型」</b>保費融資結構——用港元低息環境放大美元分紅保單嘅長期回報，槓桿效益顯著（身故保障達自付資金<b>11.3倍</b>），但同時承受<b>貨幣錯配</b>同<b>非保證回報達成率</b>雙重變數，整體屬於中高風險、長線傳承導向嘅方案。</p>
+            </div>
+            <div class="ai-infer-score">
+              <div class="ring" style="--sc:72;"><div class="ring-wrap"><b>72</b><small>/ 100</small></div></div>
+              <div class="sl">方案適合度評分<br>（中高・需匹配風險承受力）</div>
+            </div>
+          </div>
+
+          <div class="ai-infer-grid">
+            <div class="ai-infer-col">
+              <h4>適合人群</h4>
+              <div class="ai-tag-row">
+                <span class="ai-tag">高資產淨值客戶</span>
+                <span class="ai-tag">長線財富傳承目標</span>
+                <span class="ai-tag">具備充裕其他流動資產</span>
+                <span class="ai-tag">能承受中高波動</span>
+                <span class="ai-tag">非短期套現需求</span>
+              </div>
+            </div>
+            <div class="ai-infer-col">
+              <h4>產品優勢</h4>
+              <ul class="ai-adv-list">
+                <li>友邦「財富源源」過往10年平均分紅達成率約92%，於同業中屬穩健水平（示範數字）</li>
+                <li>身故保障槓桿顯著，US$15,000,000人壽保額相對自付資金達11.3倍</li>
+                <li>Evergreen貸款結構，只需還息，現金流壓力相對較低</li>
+                <li>美元計價保單，具備跨境資產配置及長線避險功能</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ai-risk-wrap">
+            <h4 style="font-size:11.5px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); font-weight:700; margin-bottom:4px;">風險提示（按AI評估嚴重程度排序）</h4>
+            <div class="ai-risk-row high"><span class="ai-risk-tag">高</span><p><b>貨幣錯配風險</b> — 保單以美元計價，貸款以港元結算，若美元兌港元轉弱，貸款相對保單價值之比率會相應上升，有機會觸發銀行要求追加抵押品。</p></div>
+            <div class="ai-risk-row high"><span class="ai-risk-tag">高</span><p><b>槓桿水平偏高</b> — 70% LTV相對同類方案處於較高水平，對保單現金價值波動嘅承受空間較窄，建議預留額外緩衝資金。</p></div>
+            <div class="ai-risk-row mid"><span class="ai-risk-tag">中</span><p><b>浮動利率風險</b> — 現行參考利率4.20%，貸款一年一審（Evergreen），若HIBOR顯著上升，淨回報空間會被壓縮，甚至跌穿與全現金方案嘅盈虧平衡點。</p></div>
+            <div class="ai-risk-row mid"><span class="ai-risk-tag">中</span><p><b>非保證回報依賴</b> — 融資後6.0% IRR建基於現行紅利假設，保險公司未來調低分紅派發，將直接影響實際回報。</p></div>
+          </div>
+
+          <div class="ai-infer-follow">
+            <h4 style="font-size:11.5px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); font-weight:700; margin-bottom:10px;">顧問跟進建議</h4>
+            <ol>
+              <li>簽署前建議為客戶做匯率壓力測試（例如美元轉弱10%情景），清楚說明對貸款追加抵押品嘅影響。</li>
+              <li>了解客戶是否有其他美元資產或收入來源，可作為貨幣錯配嘅自然對沖。</li>
+              <li>建議每年覆核一次融資利率同保單紅利達成情況，而唔止係投保當刻做一次性分析。</li>
+              <li>若客戶主要目的為財富傳承，可重點強調身故保障槓桿效益作為核心賣點。</li>
+            </ol>
+          </div>
+
+          <div class="ai-infer-foot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5l3 2"/></svg>
+            <span>本分析基於：友邦保險（國際）歷史分紅記錄（示範數字）、示例私人銀行現行融資條款、PFin AI內部風險評分模型（示範版）。資料更新日期：2026-12-11。以上內容由AI自動生成，僅供業務員內部參考，有機會出錯，不構成正式投資、保險或信貸建議，實際判斷以持牌人士為準。</span>
+          </div>
         </div>
       </div>
     </div>
@@ -3129,6 +3244,7 @@
           <blockquote class="ed-quote warn">「融資利率為浮動利率，若市場利率大幅上升，將直接影響淨回報甚至侵蝕本金。」<cite>— 利率波動風險</cite></blockquote>
         </div>
       </div>
+
     </div>
     </div><!-- /docDefaultPanels -->
 
