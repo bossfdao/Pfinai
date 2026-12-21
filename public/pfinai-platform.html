@@ -2146,6 +2146,11 @@
   .doc-section h2{font-family:var(--font-display); font-size:19px; font-weight:500; display:flex; align-items:center; gap:10px;}
   .doc-section h2 .n{width:26px; height:26px; border-radius:7px; background:var(--gold-dim); color:var(--gold); font-family:var(--font-body); font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none;}
   .doc-section .sub{color:var(--ink-dim); font-size:13px; margin:10px 0 20px; max-width:80ch;}
+  .doc-note-ref{font-size:10px; font-weight:800; color:var(--gold); vertical-align:super; margin-left:2px; cursor:default;}
+  .doc-notes{margin:10px 0 0; padding:18px 0 0; border-top:1px solid var(--border);}
+  .doc-notes ol{margin:0; padding-left:17px; display:flex; flex-direction:column; gap:7px;}
+  .doc-notes li{font-size:11px; color:var(--ink-faint); line-height:1.7;}
+  .doc-notes li b{color:var(--ink-dim);}
 
   .chart-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 24px 10px;}
   .chart-card .ch-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:10px;}
@@ -2714,8 +2719,7 @@
     <!-- ① 私人銀行經典款 — 完整版 -->
     <div class="prop-panel active" id="pp-a">
       <div style="display:none;">
-      <h2><span class="n">1</span>現金流對比分析 — 經典線形圖</h2>
-      <p class="sub">比較「全現金繳付」與「保費融資」兩種方案下，由投保起至 100 歲（第 0／5／10／15／20／30／40／50 年及 100 歲）的累積淨現金流狀況，並同時列示保單退保總值及人壽賠償總值。下表按保險公司計劃書第2頁格式，只列示保證及現行假設（非保證）兩個基礎，逐年顯示。</p>
+      <h2><span class="n">1</span>現金流對比分析 — 經典線形圖<sup class="doc-note-ref">1</sup></h2>
       <div class="chart-card">
         <div class="ch-head">
           <h3>累積淨現金流（0 ～ 100歲）</h3>
@@ -2743,8 +2747,7 @@
       </div>
 
       <div class="doc-section" style="padding-left:0; padding-right:0;">
-        <h2><span class="n">2</span>保費融資效益分析</h2>
-        <p class="sub">人壽槓桿、IRR、實質淨回報三個指標同時顯示；融資前以總保費做本金基礎，融資後以首付做本金基礎（貸款金額 = 保單Day1退保價值 × LTV，並非總保費 × LTV）。</p>
+        <h2><span class="n">2</span>保費融資效益分析<sup class="doc-note-ref">2</sup></h2>
 
         <div class="ang-subhead" style="margin-bottom:10px;">保費融資效益分析重點<small style="display:block; font-size:11px; color:var(--ink-faint); font-weight:400; margin-top:4px;">可多選，決定下方比較表及年度回報分析顯示邊幾個指標</small></div>
         <div class="angle-chip-row" id="pfFocusRow" role="group" style="margin-bottom:22px;">
@@ -2812,7 +2815,7 @@
             <div id="pfMasterChartBox" style="display:none; margin-top:14px;">
               <div class="chart-card">
                 <div class="ch-head">
-                  <h3>人壽槓桿／IRR／淨回報（逐年走勢，指數化合併圖）</h3>
+                  <h3>人壽槓桿／IRR／淨回報（逐年走勢，指數化合併圖）<sup class="doc-note-ref">3</sup></h3>
                 </div>
                 <div class="legend-row pmc-legend" id="pfMasterLegendRow" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                   <button type="button" class="achip pmc-metric" data-metric="0" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-dot" style="background:#E8B23D"></span>人壽槓桿</button>
@@ -2832,7 +2835,6 @@
                   <button type="button" class="achip pmr-btn" data-d="3" style="flex:none; min-width:auto; padding:6px 14px;">+3%</button>
                 </div>
                 <div class="chart-wrap pmc-chart-wrap" style="height:300px;"><canvas id="chartPfMasterCombined"></canvas></div>
-                <p style="font-size:10.5px; color:var(--ink-faint); margin-top:10px; line-height:1.5;">圖中融資前／融資後嘅IRR同淨回報，同下面「年度回報分析」卡片、利率敏感度矩陣及效益分析摘要分享版用緊嘅係同一組數字（現金價值 − 總保費 − 累積利息嘅實際成本角度），確保全頁數字一致；淨回報已經由「絕對金額」改為「相對投入資金嘅回報率」（融資前 = 淨回報÷已繳總保費，融資後 = 淨回報÷首期自付金額），公式同「年度回報分析」卡片括號入面嗰個百分比一致。三個指標單位唔同（倍數／%／%），圖表將人壽槓桿、淨回報每個指標嘅融資前＋融資後合併定位：兩者喺現行利率情景下嘅最低值＝-100，最高值＝+100，令三者可以放喺同一條軸比較完整形狀，同時確保融資前後嘅真實數值差距會如實反映喺兩條線嘅垂直距離上（軸上數字為相對位置，唔係實際百分比，實際數字請睇hover或線尾標籤）；虛線＝融資前，實線＝融資後。<b>IRR呢條線用緊特別嘅「分段」比例尺</b>：喺IRR融資後正式反超融資前嗰一年（圖上藍色虛直線標示）做分界——之前嘅年度（融資通常跑輸）視覺比例壓縮，之後嘅年度（融資通常跑贏）視覺比例放大，等到年期夠長、每年差距雖細但複息落嚟嘅長遠優勢喺圖上更加睇得出，唔會畀前段嘅大負數將之後嘅細優勢「攤薄」到睇唔見；呢個純粹係視覺處理，hover tooltip同線尾標籤顯示嘅永遠係真實IRR百分比。撳上面嘅指標／狀態掣可以單獨隱藏或顯示；上面利率情景掣會即時反映喺「融資後」嘅線（融資前唔涉及借貸，不受影響，參照區間亦一律以現行利率計算、唔隨情景掣變動）。注意：IRR喺保單首1-2年因為融資成本集中、年期短，年化後本身就會係好大嘅負數，呢個係逐年年化IRR嘅正常特性，並非計錯數；到期（第<span id="pmcFinalYear"></span>年）數值可留意線尾標籤。</p>
               </div>
             </div>
           </div>
@@ -2850,8 +2852,7 @@
         </div>
       </div>
       <div class="doc-section" style="padding-left:0; padding-right:0;">
-        <h2><span class="n">5</span>AI 智能推算<span class="ai-badge">AI 生成 · Beta</span></h2>
-        <p class="sub">PFin AI 根據本方案之保單條款、融資結構，並參考同類產品歷史數據及業界經驗判斷邏輯，自動生成以下分析結論。本區塊為示範版本，正式版將接駁完整保險公司／銀行條款知識庫。</p>
+        <h2><span class="n">5</span>AI 智能推算<span class="ai-badge">AI 生成 · Beta</span><sup class="doc-note-ref">4</sup></h2>
 
         <div class="ai-infer">
           <div class="ai-infer-top">
@@ -2910,6 +2911,15 @@
             <span>本分析基於：友邦保險（國際）歷史分紅記錄（示範數字，紅利實現率由保險公司每年結算後於官網公布，本平台定期擷取更新）、示例私人銀行現行融資條款（HIBOR部分即時連接HKMA公開數據）、PFin AI內部風險評分模型（示範版）。以上內容由AI自動生成，僅供業務員內部參考，可能出現錯誤，不構成正式投資、保險或信貸建議，實際判斷應以持牌人士為準。</span>
           </div>
         </div>
+      </div>
+
+      <div class="doc-notes" style="padding:18px 48px 0;">
+        <ol>
+          <li><b>現金流對比分析：</b>比較「全現金繳付」與「保費融資」兩種方案下，由投保起至100歲的累積淨現金流狀況，並同時列示保單退保總值及人壽賠償總值；下表格式參照保險公司計劃書第2頁，列示保證及現行假設兩個基礎。</li>
+          <li><b>保費融資效益分析：</b>人壽槓桿、IRR、實質淨回報三個指標同時顯示；融資前以總保費為本金基礎，融資後以首付為本金基礎（貸款金額＝保單Day1退保價值×LTV，並非總保費×LTV）。</li>
+          <li><b>指數化合併圖圖例：</b>虛線為融資前，實線為融資後；淨回報以相對投入資金之回報率計算（融資前＝淨回報÷已繳總保費，融資後＝淨回報÷首期自付金額）。人壽槓桿與淨回報兩軸以現行利率情景下之最低／最高值標準化至-100～+100，以便同軸比較形狀，軸上數字為相對位置，實際數值請見hover或線尾標籤。IRR採用分段比例尺，於融資後反超融資前當年前後調整視覺比例，以凸顯長期複息優勢，但hover與線尾標籤顯示的仍是真實IRR；保單首1至2年因融資成本集中、年期短，年化IRR可能出現大幅負值，屬正常現象，並非計算錯誤。</li>
+          <li><b>AI智能推算：</b>PFin AI根據本方案之保單條款、融資結構，並參考同類產品歷史數據及業界經驗判斷邏輯，自動生成以上分析結論；本區塊為示範版本，正式版將接駁完整保險公司／銀行條款知識庫。</li>
+        </ol>
       </div>
     </div>
 
