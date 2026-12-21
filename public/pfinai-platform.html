@@ -2196,6 +2196,19 @@
      真正嘅護城河。Phase 1示範版用模擬邏輯填充內容，日後接駁真實規則引擎／知識庫。 */
   .ai-badge{display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; letter-spacing:.8px; padding:3px 10px 3px 8px; border-radius:999px; background:linear-gradient(90deg, rgba(92,141,179,.22), var(--gold-dim)); border:1px solid rgba(201,168,105,.4); color:var(--gold-bright); vertical-align:middle; margin-left:10px; text-transform:none;}
   .ai-badge::before{content:'✦'; font-size:10px;}
+  /* 即時HIBOR利率列——接駁HKMA（香港金融管理局）公開API，證明「連結借貸利率做即時update」
+     技術上可行；保險公司紅利實現率因為冇公開API、且屬年度/半年度人手更新性質，唔喺呢度做即時，
+     另外喺ai-infer-foot用文字標示資料來源同更新頻率。 */
+  .ai-live-rate{display:flex; align-items:center; gap:12px; background:var(--bg-elev); border:1px solid var(--border); border-radius:10px; padding:10px 16px; margin-bottom:18px;}
+  .ai-live-rate .alr-dot{width:8px; height:8px; border-radius:50%; background:var(--green); flex:none; box-shadow:0 0 0 0 rgba(91,163,126,.6); animation:alrPulse 2s infinite;}
+  .ai-live-rate.offline .alr-dot{background:var(--ink-faint); animation:none; box-shadow:none;}
+  @keyframes alrPulse{0%{box-shadow:0 0 0 0 rgba(91,163,126,.55);}70%{box-shadow:0 0 0 7px rgba(91,163,126,0);}100%{box-shadow:0 0 0 0 rgba(91,163,126,0);}}
+  .ai-live-rate .alr-body{flex:1; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;}
+  .ai-live-rate .alr-label{font-size:11px; color:var(--ink-faint); letter-spacing:.2px;}
+  .ai-live-rate .alr-src{color:var(--ink-faint); font-size:10px; margin-left:6px;}
+  .ai-live-rate .alr-vals{font-family:var(--font-num); font-size:13.5px; color:var(--ink); display:flex; gap:16px; flex-wrap:wrap;}
+  .ai-live-rate .alr-vals b{color:var(--gold-bright); font-weight:600;}
+  .ai-live-rate .alr-time{font-size:10px; color:var(--ink-faint); flex:none; white-space:nowrap;}
   .ai-infer{background:linear-gradient(165deg, rgba(92,141,179,.07), rgba(201,168,105,.05) 55%, transparent); border:1px solid var(--gold-dim); border-radius:16px; padding:26px 28px 24px; position:relative; overflow:hidden;}
   .ai-infer::before{content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg, var(--blue), var(--gold));}
   .ai-infer-top{display:flex; gap:24px; align-items:flex-start; padding-bottom:20px; border-bottom:1px solid var(--border);}
@@ -2544,6 +2557,10 @@
     .ai-infer-score .ring{margin:0;}
     .ai-infer-score .sl{text-align:left;}
     .ai-infer-grid{grid-template-columns:1fr; gap:18px;}
+    .ai-live-rate{flex-wrap:wrap; align-items:flex-start; gap:8px 10px; padding:12px 14px;}
+    .ai-live-rate .alr-body{flex-direction:column; align-items:flex-start; gap:4px;}
+    .ai-live-rate .alr-vals{gap:14px;}
+    .ai-live-rate .alr-time{width:100%; padding-left:20px;}
   }
 
   /* ② 極簡摘要款 — 槓桿/風險輔助樣式 */
@@ -2829,6 +2846,14 @@
         <p class="sub">PFin AI 根據本方案之保單條款、融資結構，並參考同類產品歷史數據及業界經驗判斷邏輯，自動生成以下分析結論。本區塊為示範版本，正式版將接駁完整保險公司／銀行條款知識庫。</p>
 
         <div class="ai-infer">
+          <div class="ai-live-rate" id="aiLiveHibor">
+            <div class="alr-dot"></div>
+            <div class="alr-body">
+              <span class="alr-label">現行香港銀行同業拆息 HIBOR<span class="alr-src">來源：HKMA 香港金融管理局公開數據</span></span>
+              <span class="alr-vals" id="aiLiveHiborVals">讀取緊即時利率…</span>
+            </div>
+            <span class="alr-time" id="aiLiveHiborTime"></span>
+          </div>
           <div class="ai-infer-top">
             <div class="ai-infer-summary">
               <div class="aii">✦</div>
@@ -2882,7 +2907,7 @@
 
           <div class="ai-infer-foot">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5l3 2"/></svg>
-            <span>本分析基於：友邦保險（國際）歷史分紅記錄（示範數字）、示例私人銀行現行融資條款、PFin AI內部風險評分模型（示範版）。資料更新日期：2026-12-11。以上內容由AI自動生成，僅供業務員內部參考，有機會出錯，不構成正式投資、保險或信貸建議，實際判斷以持牌人士為準。</span>
+            <span>本分析基於：友邦保險（國際）歷史分紅記錄（示範數字，紅利實現率由保險公司每年結算後於官網公布，本平台定期擷取更新）、示例私人銀行現行融資條款（HIBOR部分即時連接HKMA公開數據）、PFin AI內部風險評分模型（示範版）。以上內容由AI自動生成，僅供業務員內部參考，有機會出錯，不構成正式投資、保險或信貸建議，實際判斷以持牌人士為準。</span>
           </div>
         </div>
       </div>
@@ -4132,6 +4157,32 @@
       premiumPaid.push(Math.round(YR_P));
     });
     return { years: ts.map(function(t){ return '第'+t+'年'; }), noFinance:noFinance, financed:financed, surrender:surrender, deathBenefit:deathBenefit, premiumPaid:premiumPaid };
+  }
+
+  // 「AI智能推算」上面嗰條即時利率列——接駁 /api/hibor（Next.js API route，喺後台攞HKMA
+  // 香港金融管理局公開數據），證明借貸利率可以做到即時update。保險公司紅利實現率因為冇公開
+  // API、本身屬於保險公司每年結算後先喺官網公布一次，唔喺呢度做即時連接，留返喺footer文字
+  // 講清楚更新機制。呢個widget喺本機示範環境（冇Next.js伺服器）會fetch失敗，屬正常現象，
+  // 正式部署到Vercel後／api/hibor先會真正回傳即時數字。
+  window.__pfHiborLoaded = false;
+  function loadLiveHibor(){
+    if(window.__pfHiborLoaded) return;
+    window.__pfHiborLoaded = true;
+    var wrap = document.getElementById('aiLiveHibor');
+    var valsEl = document.getElementById('aiLiveHiborVals');
+    var timeEl = document.getElementById('aiLiveHiborTime');
+    if(!wrap || !valsEl) return;
+    var fmt = function(v){ return (typeof v === 'number') ? v.toFixed(2)+'%' : '—'; };
+    fetch('/api/hibor', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+      if(!d || d.live === false){ throw new Error('offline'); }
+      valsEl.innerHTML = '1個月 <b>'+fmt(d.m1)+'</b>　3個月 <b>'+fmt(d.m3)+'</b>　6個月 <b>'+fmt(d.m6)+'</b>　12個月 <b>'+fmt(d.m12)+'</b>';
+      if(timeEl) timeEl.textContent = '定盤日期 '+d.asOf+'（即時）';
+      wrap.classList.remove('offline');
+    }).catch(function(){
+      valsEl.textContent = '暫時未能連接即時利率（示範環境或網絡問題），顯示建議書內之假設利率';
+      if(timeEl) timeEl.textContent = '';
+      wrap.classList.add('offline');
+    });
   }
 
   function renderCashflowChart5(){
@@ -7755,7 +7806,7 @@
     if(hash === 'proposal'){ wireThemeToggle(); wireLangToggle(); renderCashflowChart(); renderScenarioChart(); renderRateSensChart(); wireCashflowLegendToggle('cashflow'); }
     if(hash === 'propstyles') renderStyleAChart();
     if(hash === 'stylesix') wireStyleSixPage();
-    if(hash === 'proposal5'){ wireThemeToggle(); wireLangToggle(); wirePropTabs(); wireStylePicker(); wireDocSettingsMenu(); renderCashflowChart5(); renderScenarioChart5(); renderRateSensChart5(); wireCashflowLegendToggle('cashflow5'); initYearFullTable(); renderCaseHeaderIntoDoc5(); wirePfSummaryFeature(); }
+    if(hash === 'proposal5'){ wireThemeToggle(); wireLangToggle(); wirePropTabs(); wireStylePicker(); wireDocSettingsMenu(); renderCashflowChart5(); renderScenarioChart5(); renderRateSensChart5(); wireCashflowLegendToggle('cashflow5'); initYearFullTable(); renderCaseHeaderIntoDoc5(); wirePfSummaryFeature(); loadLiveHibor(); }
     if(LANG_MODE === 'sc') enableSimplifiedMode();
     if(hash === 'workflow'){ wireModeTabs(); renderExtractDemo(); }
     if(hash === 'chat') wireChat();
