@@ -3666,18 +3666,23 @@
   .cmp-pickbar .cmp-pick-vs{color:var(--gold); font-weight:700; font-size:12px; letter-spacing:1px;}
   .cmp-pickbar .btn{margin-left:auto; padding:10px 18px; font-size:12.5px;}
 
-  /* 編號區塊標題——統一全頁視覺節奏，令報告感更強、層次更清楚 */
-  .cmp-sechead{margin:38px 48px 8px; display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-size:18.5px; font-weight:500; color:var(--ink);}
+  /* 編號區塊標題——統一全頁視覺節奏，令報告感更強、層次更清楚。說明文字一律移到頁尾注釋 */
+  .cmp-sechead{margin:34px 48px 18px; display:flex; align-items:center; gap:11px; font-family:var(--font-display); font-size:18.5px; font-weight:500; color:var(--ink);}
   .cmp-sechead .n{width:28px; height:28px; border-radius:8px; background:var(--gold-dim); color:var(--gold); font-family:var(--font-body); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none;}
   .cmp-sechead .ai-chip{display:inline-flex; align-items:center; font-size:10px; font-weight:700; letter-spacing:.8px; padding:4px 11px; border-radius:999px; background:linear-gradient(90deg, rgba(92,141,179,.22), var(--gold-dim)); border:1px solid rgba(201,168,105,.4); color:var(--gold-bright); margin-left:2px;}
-  .cmp-sechead-sub{margin:0 48px 22px; color:var(--ink-dim); font-size:12.5px; line-height:1.6; max-width:72ch; padding-left:39px;}
+  .note-ref{font-size:10px; font-weight:800; color:var(--gold); vertical-align:super; margin-left:2px; cursor:default;}
 
-  /* Apple-to-Apple 比較基礎列——明確列出兩個方案共用之受保人條件，確保比較公平 */
-  .cmp-basis{margin:0 48px 22px; display:flex; align-items:flex-start; gap:12px; background:rgba(91,163,126,.07); border:1px solid rgba(91,163,126,.3); border-radius:12px; padding:14px 18px;}
-  .cmp-basis svg{width:17px; height:17px; color:var(--green); flex:none; margin-top:1px;}
-  .cmp-basis p{font-size:12.5px; color:var(--ink-dim); line-height:1.6;}
-  .cmp-basis b{color:var(--ink);}
-  .cmp-basis .tag{display:inline-block; background:rgba(91,163,126,.16); color:var(--green); font-weight:700; padding:1px 8px; border-radius:6px; font-size:12px;}
+  /* Apple-to-Apple 比較基礎——精簡為一行徽章，完整說明移至頁尾注釋1 */
+  .cmp-basis{margin:0 48px 22px; display:flex; align-items:center; flex-wrap:wrap; gap:9px; background:rgba(91,163,126,.07); border:1px solid rgba(91,163,126,.3); border-radius:999px; padding:10px 20px;}
+  .cmp-basis svg{width:15px; height:15px; color:var(--green); flex:none;}
+  .cmp-basis span.lbl{font-size:12.5px; color:var(--ink-dim); font-weight:600;}
+  .cmp-basis .tag{display:inline-block; background:rgba(91,163,126,.16); color:var(--green); font-weight:700; padding:3px 11px; border-radius:999px; font-size:12px;}
+
+  /* 頁尾注釋——所有解釋性文字集中於此，主版面保持簡潔 */
+  .cmp-notes{margin:36px 48px 0; padding-top:18px; border-top:1px solid var(--border);}
+  .cmp-notes ol{margin:0; padding-left:17px; display:flex; flex-direction:column; gap:7px;}
+  .cmp-notes li{font-size:11px; color:var(--ink-faint); line-height:1.7;}
+  .cmp-notes li b{color:var(--ink-dim);}
 
   /* 兩欄 VS 對比頭 */
   .cmp-vsrow{margin:0 48px 0; display:grid; grid-template-columns:1fr auto 1fr; gap:0; align-items:stretch;}
@@ -3729,8 +3734,7 @@
 
   .cmp-chartgrid{margin-top:26px; display:grid; grid-template-columns:1fr 1fr; gap:20px;}
   .cmp-chartgrid .chart-card{height:320px; display:flex; flex-direction:column;}
-  .cmp-chartgrid .chart-card h3{font-family:var(--font-display); font-weight:500; font-size:15.5px; margin-bottom:4px;}
-  .cmp-chartgrid .chart-card p{font-size:11.5px; color:var(--ink-faint); margin-bottom:10px;}
+  .cmp-chartgrid .chart-card h3{font-family:var(--font-display); font-weight:500; font-size:15.5px; margin-bottom:14px;}
   .cmp-chartgrid .chart-wrap{flex:1; position:relative;}
   .cmp-legend{display:flex; gap:16px; font-size:11px; color:var(--ink-dim); margin-bottom:8px; flex-wrap:wrap;}
   .cmp-legend span{display:inline-flex; align-items:center; gap:6px;}
@@ -3749,9 +3753,10 @@
     .cmp-pickbar .cmp-pick-vs{text-align:center; width:100%; box-sizing:border-box;}
     .cmp-pickbar .btn{margin-left:0; width:100%; justify-content:center;}
 
-    .cmp-sechead{margin:30px 18px 6px; font-size:16.5px; gap:9px;}
+    .cmp-sechead{margin:26px 18px 14px; font-size:16.5px; gap:9px;}
     .cmp-sechead .n{width:25px; height:25px; font-size:12px;}
-    .cmp-sechead-sub{margin:0 18px 16px; padding-left:34px;}
+    .cmp-basis{margin:0 18px 18px; border-radius:14px;}
+    .cmp-notes{margin:26px 18px 0;}
 
     .cmp-vsrow{margin:0 18px 0; grid-template-columns:1fr; gap:14px;}
     .cmp-pcard.a, .cmp-pcard.b{border-radius:14px; border-right:1px solid var(--border);}
@@ -3780,7 +3785,6 @@
   <div class="cmp-head">
     <div class="eyebrow">PRODUCT COMPARISON · AI 智能產品比較</div>
     <h1>保費融資產品比較 — 版面設計稿</h1>
-    <p>輸入兩份實際保單／illustration 後，AI 會自動抽取關鍵數字，並排對比保證與預計現金價值、IRR 走勢同融資可行性，幫業務員喺客戶面前用一眼睇晒嘅方式講解兩個方案嘅分別。以下為示範版面，數字為模擬假設。</p>
   </div>
 
   <div class="cmp-pickbar">
@@ -3798,10 +3802,11 @@
   </div>
 
   <div class="cmp-sechead"><span class="n">1</span>核心數據對比</div>
-  <p class="cmp-sechead-sub">兩個方案之保額、保費及融資條款一覽，所有數值並列對照，方便即時掌握重點差異。</p>
   <div class="cmp-basis">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
-    <p>Apple-to-Apple 比較基礎：兩個方案均以<b>相同受保人條件</b>（<span class="tag">50歲 · 男 · 非吸煙</span>）及<b>相同目標人壽保額</b>（<span class="tag">US$1,150,000</span>）計算，所需保費及回報差異純粹反映產品本身設計，比較結果公平一致。</p>
+    <span class="lbl">Apple-to-Apple 比較基礎<sup class="note-ref">1</sup></span>
+    <span class="tag">50歲 · 男 · 非吸煙</span>
+    <span class="tag">目標保額 US$1,150,000</span>
   </div>
   <div class="cmp-vsrow">
     <div class="cmp-pcard a">
@@ -3829,20 +3834,19 @@
     </div>
   </div>
 
-  <div class="cmp-sechead"><span class="n">2</span>逐項條款與數字對比</div>
-  <p class="cmp-sechead-sub">保證與預計現金價值、內部回報率及融資條款完整逐項對比，綠色標示代表該項較優之一方。</p>
+  <div class="cmp-sechead"><span class="n">2</span>逐項條款與數字對比<sup class="note-ref">2</sup></div>
   <div class="cmp-tblwrap">
     <div class="cmp-tbl-card">
       <table class="cmp-table">
         <colgroup><col class="cmp-col-a-w"><col class="cmp-col-label-w"><col class="cmp-col-b-w"></colgroup>
         <thead><tr><th class="cmp-col-a"><span class="pill">產品 A</span></th><th>比較項目</th><th class="cmp-col-b"><span class="pill">產品 B</span></th></tr></thead>
         <tbody>
-          <tr class="cmp-sep"><td colspan="3">方案基本資料（相同受保人・相同目標保額）</td></tr>
+          <tr class="cmp-sep"><td colspan="3">方案基本資料</td></tr>
           <tr><td class="cmp-val">友邦保險（國際）</td><td class="cmp-label">保險公司</td><td class="cmp-val">保誠保險</td></tr>
           <tr><td class="cmp-val">美元</td><td class="cmp-label">保單貨幣</td><td class="cmp-val">美元</td></tr>
           <tr><td class="cmp-val">50歲 · 男 · 非吸煙</td><td class="cmp-label">受保人條件</td><td class="cmp-val">50歲 · 男 · 非吸煙</td></tr>
           <tr><td class="cmp-val">US$1,150,000</td><td class="cmp-label">目標人壽保額</td><td class="cmp-val">US$1,150,000</td></tr>
-          <tr><td class="cmp-val">US$1,100,000</td><td class="cmp-label">達到目標保額所需總保費<br><small style="font-size:10.5px; color:var(--ink-faint); font-weight:400;">（數值愈低愈划算）</small></td><td class="cmp-val win">US$980,000<span class="cmp-win">✓</span></td></tr>
+          <tr><td class="cmp-val">US$1,100,000</td><td class="cmp-label">達到目標保額所需總保費</td><td class="cmp-val win">US$980,000<span class="cmp-win">✓</span></td></tr>
 
           <tr class="cmp-sep"><td colspan="3">現金價值（第10年／第20年）</td></tr>
           <tr><td class="cmp-val">US$780,000</td><td class="cmp-label">第10年保證現金價值</td><td class="cmp-val win">US$820,000<span class="cmp-win">✓</span></td></tr>
@@ -3862,17 +3866,14 @@
     </div>
   </div>
 
-  <div class="cmp-sechead"><span class="n">3</span>現金價值與回報走勢</div>
-  <p class="cmp-sechead-sub">以圖像化方式呈現兩個方案於保單年期內之現金價值增長及內部回報率走勢，一眼睇出長線優劣。</p>
+  <div class="cmp-sechead"><span class="n">3</span>現金價值與回報走勢<sup class="note-ref">3</sup></div>
   <div class="cmp-chartgrid">
     <div class="chart-card">
       <h3>預計現金價值增長對比</h3>
-      <p>虛線為保證部分，實線為保證+非保證（現行假設）總值</p>
       <div class="chart-wrap"><canvas id="chartCompareCV"></canvas></div>
     </div>
     <div class="chart-card">
       <h3>內部回報率（IRR）對比</h3>
-      <p>以「預計」情景（含非保證紅利）計算</p>
       <div class="chart-wrap"><canvas id="chartCompareIRR"></canvas></div>
     </div>
   </div>
@@ -3886,6 +3887,14 @@
       <li>融資效率：產品A參考LTV較高（70% 對 65%）、融資利率較低（4.20% 對 4.35%），槓桿後的IRR提升幅度相對較大。</li>
       <li>兩個方案在第10年之前的帳面現金價值均低於已繳保費，這是保費融資策略常見的現象，需向客戶清楚說明提早退保的風險。</li>
     </ul>
+  </div>
+
+  <div class="cmp-notes">
+    <ol>
+      <li><b>Apple-to-Apple 比較基礎：</b>兩個方案均以相同受保人條件（50歲・男・非吸煙）及相同目標人壽保額（US$1,150,000）計算，所需保費及回報差異純粹反映產品本身設計，確保比較公平一致。</li>
+      <li><b>逐項對比表圖例：</b>綠色標示代表該欄數值相對較優；「達到目標保額所需總保費」一項以金額愈低愈佳。</li>
+      <li><b>圖表圖例：</b>虛線為保證部分，實線為保證＋非保證（現行假設）總值；IRR以「預計」情景（含非保證紅利）計算。</li>
+    </ol>
   </div>
 
   <div class="disclaimer">
