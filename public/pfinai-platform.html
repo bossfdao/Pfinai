@@ -2199,7 +2199,7 @@
   /* 即時HIBOR利率列——接駁HKMA（香港金融管理局）公開API，證明「連結借貸利率做即時update」
      技術上可行；保險公司紅利實現率因為冇公開API、且屬年度/半年度人手更新性質，唔喺呢度做即時，
      另外喺ai-infer-foot用文字標示資料來源同更新頻率。 */
-  .ai-live-rate{display:flex; align-items:center; gap:12px; background:var(--bg-elev); border:1px solid var(--border); border-radius:10px; padding:10px 16px; margin-bottom:18px;}
+  .ai-live-rate{display:flex; align-items:center; gap:12px; background:var(--bg-elev); border:1px solid var(--border); border-radius:10px; padding:10px 16px; margin-top:18px; margin-bottom:18px;}
   .ai-live-rate .alr-dot{width:8px; height:8px; border-radius:50%; background:var(--green); flex:none; box-shadow:0 0 0 0 rgba(91,163,126,.6); animation:alrPulse 2s infinite;}
   .ai-live-rate.offline .alr-dot{background:var(--ink-faint); animation:none; box-shadow:none;}
   @keyframes alrPulse{0%{box-shadow:0 0 0 0 rgba(91,163,126,.55);}70%{box-shadow:0 0 0 7px rgba(91,163,126,0);}100%{box-shadow:0 0 0 0 rgba(91,163,126,0);}}
@@ -2672,6 +2672,14 @@
     </div>
 
     <div class="sec-label">貸款條款明細（參考模擬・待銀行正式Facility Letter確認）</div>
+          <div class="ai-live-rate" id="aiLiveHibor">
+            <div class="alr-dot"></div>
+            <div class="alr-body">
+              <span class="alr-label">現行香港銀行同業拆息 HIBOR<span class="alr-src">來源：HKMA 香港金融管理局公開數據</span></span>
+              <span class="alr-vals" id="aiLiveHiborVals">正在讀取即時利率…</span>
+            </div>
+            <span class="alr-time" id="aiLiveHiborTime"></span>
+          </div>
     <div class="client-strip" style="margin-top:22px;">
       <div><div class="cf">貸款銀行 / 機構</div><div class="cv" id="ciBankName" style="font-size:13.5px;">示例私人銀行（參考報價）</div></div>
       <div><div class="cf">初始貸款成數（LTV）</div><div class="cv mono-num" id="ciLtv">70%</div></div>
@@ -2846,14 +2854,6 @@
         <p class="sub">PFin AI 根據本方案之保單條款、融資結構，並參考同類產品歷史數據及業界經驗判斷邏輯，自動生成以下分析結論。本區塊為示範版本，正式版將接駁完整保險公司／銀行條款知識庫。</p>
 
         <div class="ai-infer">
-          <div class="ai-live-rate" id="aiLiveHibor">
-            <div class="alr-dot"></div>
-            <div class="alr-body">
-              <span class="alr-label">現行香港銀行同業拆息 HIBOR<span class="alr-src">來源：HKMA 香港金融管理局公開數據</span></span>
-              <span class="alr-vals" id="aiLiveHiborVals">正在讀取即時利率…</span>
-            </div>
-            <span class="alr-time" id="aiLiveHiborTime"></span>
-          </div>
           <div class="ai-infer-top">
             <div class="ai-infer-summary">
               <div class="aii">✦</div>
