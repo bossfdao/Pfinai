@@ -3672,6 +3672,13 @@
   .cmp-sechead .ai-chip{display:inline-flex; align-items:center; font-size:10px; font-weight:700; letter-spacing:.8px; padding:4px 11px; border-radius:999px; background:linear-gradient(90deg, rgba(92,141,179,.22), var(--gold-dim)); border:1px solid rgba(201,168,105,.4); color:var(--gold-bright); margin-left:2px;}
   .cmp-sechead-sub{margin:0 48px 22px; color:var(--ink-dim); font-size:12.5px; line-height:1.6; max-width:72ch; padding-left:39px;}
 
+  /* Apple-to-Apple 比較基礎列——明確列出兩個方案共用之受保人條件，確保比較公平 */
+  .cmp-basis{margin:0 48px 22px; display:flex; align-items:flex-start; gap:12px; background:rgba(91,163,126,.07); border:1px solid rgba(91,163,126,.3); border-radius:12px; padding:14px 18px;}
+  .cmp-basis svg{width:17px; height:17px; color:var(--green); flex:none; margin-top:1px;}
+  .cmp-basis p{font-size:12.5px; color:var(--ink-dim); line-height:1.6;}
+  .cmp-basis b{color:var(--ink);}
+  .cmp-basis .tag{display:inline-block; background:rgba(91,163,126,.16); color:var(--green); font-weight:700; padding:1px 8px; border-radius:6px; font-size:12px;}
+
   /* 兩欄 VS 對比頭 */
   .cmp-vsrow{margin:0 48px 0; display:grid; grid-template-columns:1fr auto 1fr; gap:0; align-items:stretch;}
   .cmp-pcard{background:var(--surface); border:1px solid var(--border); padding:26px 26px 22px; position:relative; overflow:hidden;}
@@ -3697,8 +3704,8 @@
   .cmp-insight ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:10px;}
   .cmp-insight li{font-size:13.5px; color:var(--ink-dim); line-height:1.7;}
   .cmp-insight li b{color:var(--ink);}
-  .cmp-insight li .win-a{color:var(--blue); font-weight:600;}
-  .cmp-insight li .win-b{color:var(--gold-bright); font-weight:600;}
+  .cmp-insight li .win-a{color:var(--blue); font-weight:700; background:rgba(92,141,179,.14); padding:1px 8px; border-radius:6px;}
+  .cmp-insight li .win-b{color:var(--gold-bright); font-weight:700; background:var(--gold-dim); padding:1px 8px; border-radius:6px;}
 
   /* 逐項條款對比表——放大字體、固定欄寬令A／B兩欄數值完全對齊置中，提升專業感與可讀性 */
   .cmp-tblwrap{margin:0 48px 0;}
@@ -3713,10 +3720,12 @@
   .cmp-table thead th.cmp-col-b .pill{background:var(--gold-dim); color:var(--gold-bright);}
   .cmp-table td.cmp-label{text-align:center; color:var(--ink-dim); font-size:13.5px;}
   .cmp-table td.cmp-val{font-family:var(--font-num); font-variant-numeric:tabular-nums; font-weight:700; font-size:15.5px; position:relative;}
-  .cmp-table td.cmp-val.win::before{content:''; position:absolute; z-index:-1; inset:4px 10px; background:rgba(91,163,126,.14); border-radius:9px;}
+  /* 優勢一方加強標示：底色＋外框＋文字變綠色，一眼辨認邊個較優 */
+  .cmp-table td.cmp-val.win{color:var(--green);}
+  .cmp-table td.cmp-val.win::before{content:''; position:absolute; z-index:-1; inset:4px 8px; background:rgba(91,163,126,.2); border:1px solid rgba(91,163,126,.45); border-radius:9px;}
   .cmp-table tbody tr.cmp-sep td{padding:13px 16px 6px; border-bottom:none; text-align:center; font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--gold); font-weight:700; border-top:1px solid var(--border);}
   .cmp-table tbody tr.cmp-sep:first-child td{border-top:none; padding-top:2px;}
-  .cmp-win{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:var(--green); color:#07170f; font-size:11px; font-weight:700; margin-left:7px; vertical-align:middle;}
+  .cmp-win{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--green); color:#07170f; font-size:12px; font-weight:800; margin-left:7px; vertical-align:middle; box-shadow:0 0 0 3px rgba(91,163,126,.2);}
 
   .cmp-chartgrid{margin-top:26px; display:grid; grid-template-columns:1fr 1fr; gap:20px;}
   .cmp-chartgrid .chart-card{height:320px; display:flex; flex-direction:column;}
@@ -3790,14 +3799,18 @@
 
   <div class="cmp-sechead"><span class="n">1</span>核心數據對比</div>
   <p class="cmp-sechead-sub">兩個方案之保額、保費及融資條款一覽，所有數值並列對照，方便即時掌握重點差異。</p>
+  <div class="cmp-basis">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+    <p>Apple-to-Apple 比較基礎：兩個方案均以<b>相同受保人條件</b>（<span class="tag">50歲 · 男 · 非吸煙</span>）及<b>相同目標人壽保額</b>（<span class="tag">US$1,150,000</span>）計算，所需保費及回報差異純粹反映產品本身設計，比較結果公平一致。</p>
+  </div>
   <div class="cmp-vsrow">
     <div class="cmp-pcard a">
       <span class="cmp-ptag">產品 A</span>
       <div class="cmp-pname">「雋裕傳承」儲蓄計劃</div>
       <div class="cmp-pinsurer">友邦保險（國際）有限公司 · 終身壽險．分紅保單 · 美元保單</div>
       <div class="cmp-pmetrics">
-        <div><div class="cmp-pm-label">建議總保費</div><div class="cmp-pm-val">US$1,000,000</div></div>
-        <div><div class="cmp-pm-label">首年人壽保額</div><div class="cmp-pm-val">US$1,050,000</div></div>
+        <div><div class="cmp-pm-label">所需總保費</div><div class="cmp-pm-val">US$1,100,000</div></div>
+        <div><div class="cmp-pm-label">首年人壽保額</div><div class="cmp-pm-val">US$1,150,000</div></div>
         <div><div class="cmp-pm-label">參考融資LTV</div><div class="cmp-pm-val">70%</div></div>
         <div><div class="cmp-pm-label">參考融資利率</div><div class="cmp-pm-val">4.20%</div></div>
       </div>
@@ -3808,8 +3821,8 @@
       <div class="cmp-pname">「雋瑞傳承」終身壽險計劃</div>
       <div class="cmp-pinsurer">保誠保險有限公司 · 終身壽險．分紅保單 · 美元保單</div>
       <div class="cmp-pmetrics">
-        <div><div class="cmp-pm-label">建議總保費</div><div class="cmp-pm-val">US$1,000,000</div></div>
-        <div><div class="cmp-pm-label">首年人壽保額</div><div class="cmp-pm-val">US$1,180,000</div></div>
+        <div><div class="cmp-pm-label">所需總保費</div><div class="cmp-pm-val">US$980,000</div></div>
+        <div><div class="cmp-pm-label">首年人壽保額</div><div class="cmp-pm-val">US$1,150,000</div></div>
         <div><div class="cmp-pm-label">參考融資LTV</div><div class="cmp-pm-val">65%</div></div>
         <div><div class="cmp-pm-label">參考融資利率</div><div class="cmp-pm-val">4.35%</div></div>
       </div>
@@ -3824,11 +3837,12 @@
         <colgroup><col class="cmp-col-a-w"><col class="cmp-col-label-w"><col class="cmp-col-b-w"></colgroup>
         <thead><tr><th class="cmp-col-a"><span class="pill">產品 A</span></th><th>比較項目</th><th class="cmp-col-b"><span class="pill">產品 B</span></th></tr></thead>
         <tbody>
-          <tr class="cmp-sep"><td colspan="3">方案基本資料</td></tr>
+          <tr class="cmp-sep"><td colspan="3">方案基本資料（相同受保人・相同目標保額）</td></tr>
           <tr><td class="cmp-val">友邦保險（國際）</td><td class="cmp-label">保險公司</td><td class="cmp-val">保誠保險</td></tr>
           <tr><td class="cmp-val">美元</td><td class="cmp-label">保單貨幣</td><td class="cmp-val">美元</td></tr>
-          <tr><td class="cmp-val">US$1,000,000</td><td class="cmp-label">建議總保費</td><td class="cmp-val">US$1,000,000</td></tr>
-          <tr><td class="cmp-val">US$1,050,000</td><td class="cmp-label">首年人壽保額</td><td class="cmp-val win">US$1,180,000<span class="cmp-win">✓</span></td></tr>
+          <tr><td class="cmp-val">50歲 · 男 · 非吸煙</td><td class="cmp-label">受保人條件</td><td class="cmp-val">50歲 · 男 · 非吸煙</td></tr>
+          <tr><td class="cmp-val">US$1,150,000</td><td class="cmp-label">目標人壽保額</td><td class="cmp-val">US$1,150,000</td></tr>
+          <tr><td class="cmp-val">US$1,100,000</td><td class="cmp-label">達到目標保額所需總保費<br><small style="font-size:10.5px; color:var(--ink-faint); font-weight:400;">（數值愈低愈划算）</small></td><td class="cmp-val win">US$980,000<span class="cmp-win">✓</span></td></tr>
 
           <tr class="cmp-sep"><td colspan="3">現金價值（第10年／第20年）</td></tr>
           <tr><td class="cmp-val">US$780,000</td><td class="cmp-label">第10年保證現金價值</td><td class="cmp-val win">US$820,000<span class="cmp-win">✓</span></td></tr>
@@ -3866,8 +3880,9 @@
   <div class="cmp-sechead"><span class="n">4</span>AI 智能比較結論<span class="ai-chip">AI 生成 · Beta</span></div>
   <div class="cmp-insight">
     <ul>
+      <li>保費效率：在相同受保人及相同目標保額US$1,150,000之基礎下，<span class="win-b">產品B 所需保費較低</span>（US$980,000 對 US$1,100,000，便宜約11%），單位保障成本明顯更划算。</li>
       <li>長期現金增值：第20年<b>預計</b>現金價值 <span class="win-a">產品A 高出約7%</span>（US$1,980,000 對 US$1,850,000），較適合重視長線複息增長的客戶。</li>
-      <li>保證成分：第20年<b>保證</b>現金價值與首年人壽保額均為 <span class="win-b">產品B 較高</span>，保守型客戶可能更傾向選擇保證比例較高的方案。</li>
+      <li>保證成分：第20年<b>保證</b>現金價值 <span class="win-b">產品B 較高</span>（US$1,050,000 對 US$950,000），保守型客戶可能更傾向選擇保證比例較高的方案。</li>
       <li>融資效率：產品A參考LTV較高（70% 對 65%）、融資利率較低（4.20% 對 4.35%），槓桿後的IRR提升幅度相對較大。</li>
       <li>兩個方案在第10年之前的帳面現金價值均低於已繳保費，這是保費融資策略常見的現象，需向客戶清楚說明提早退保的風險。</li>
     </ul>
