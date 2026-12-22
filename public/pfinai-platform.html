@@ -241,7 +241,9 @@
 
   .chart-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 24px 10px;}
   .chart-card .ch-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:10px;}
-  .chart-card .ch-head h3{font-size:14px; font-weight:600;}
+  .chart-card .ch-head h3{font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px;}
+  .fig-n{width:20px; height:20px; border-radius:6px; background:var(--gold-dim); color:var(--gold); font-family:var(--font-body); font-size:10px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex:none;}
+  .fig-head{display:flex; align-items:center; justify-content:center; gap:7px; font-size:11.5px; font-weight:600; color:var(--ink); margin-bottom:8px;}
   .legend-row{display:flex; gap:16px; flex-wrap:wrap;}
   .legend-item{display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--ink-dim);}
   .legend-item.toggleable{cursor:pointer; user-select:none; transition:opacity .15s ease;}
@@ -2154,7 +2156,9 @@
 
   .chart-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px 24px 10px;}
   .chart-card .ch-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:10px;}
-  .chart-card .ch-head h3{font-size:14px; font-weight:600;}
+  .chart-card .ch-head h3{font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px;}
+  .fig-n{width:20px; height:20px; border-radius:6px; background:var(--gold-dim); color:var(--gold); font-family:var(--font-body); font-size:10px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex:none;}
+  .fig-head{display:flex; align-items:center; justify-content:center; gap:7px; font-size:11.5px; font-weight:600; color:var(--ink); margin-bottom:8px;}
   .legend-row{display:flex; gap:16px; flex-wrap:wrap;}
   .legend-item{display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--ink-dim);}
   .legend-item.toggleable{cursor:pointer; user-select:none; transition:opacity .15s ease;}
@@ -2564,8 +2568,11 @@
     .ai-infer-summary{align-items:flex-start;}
     .ai-infer-summary p{font-size:14.5px;}
     .ai-infer-score{width:100%; display:flex; align-items:center; gap:14px; justify-content:flex-start;}
+    .ai-infer-score .ai-score-visual{flex:none; width:84px;}
     .ai-infer-score .ring{margin:0;}
     .ai-infer-score .score-scale{display:none;}
+    .ai-infer-score .fig-head{font-size:9.5px; gap:4px;}
+    .ai-infer-score .fig-head .fig-n{width:16px; height:16px; font-size:9px; border-radius:5px;}
     .ai-infer-score .sl{text-align:left;}
     .ai-infer-grid{grid-template-columns:1fr; gap:18px;}
     .ai-live-rate{flex-wrap:wrap; align-items:flex-start; gap:8px 10px; padding:12px 14px;}
@@ -2821,7 +2828,7 @@
             <div id="pfMasterChartBox" style="display:none; margin-top:14px;">
               <div class="chart-card">
                 <div class="ch-head">
-                  <h3>人壽槓桿／IRR／淨回報（逐年走勢）<sup class="doc-note-ref">3</sup></h3>
+                  <h3><span class="n fig-n">1</span>人壽槓桿／IRR／淨回報（逐年走勢）<sup class="doc-note-ref">3</sup></h3>
                 </div>
                 <div class="legend-row pmc-legend" id="pfMasterLegendRow" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                   <button type="button" class="achip pmc-metric" data-metric="0" style="flex:none; min-width:auto; padding:6px 14px;"><span class="pmc-dot" style="background:#E8B23D"></span>人壽槓桿</button>
@@ -2867,9 +2874,12 @@
               <p>本方案屬於<b>「高槓桿・跨貨幣套息型」</b>保費融資結構——利用港元低息環境放大美元分紅保單的長期回報，槓桿效益顯著（身故保障達自付資金<b>11.3倍</b>），但同時承受<b>貨幣錯配</b>與<b>非保證回報達成率</b>雙重變數，整體屬於中高風險、長線傳承導向的方案。</p>
             </div>
             <div class="ai-infer-score">
-              <div class="ring" style="--sc:72;"><div class="ring-wrap"><b>72</b><small>/ 100</small></div></div>
-              <div class="score-scale" style="--sc:72;"><div class="fill"></div><span class="lab min">0</span><span class="lab max">100</span></div>
-              <div class="sl">方案適合度評分<br>（中高・需匹配風險承受力）</div>
+              <div class="ai-score-visual">
+                <div class="fig-head"><span class="n fig-n">2</span>方案適合度評分</div>
+                <div class="ring" style="--sc:72;"><div class="ring-wrap"><b>72</b><small>/ 100</small></div></div>
+                <div class="score-scale" style="--sc:72;"><div class="fill"></div><span class="lab min">0</span><span class="lab max">100</span></div>
+              </div>
+              <div class="sl">（中高・需匹配風險承受力）</div>
             </div>
           </div>
 
