@@ -2227,6 +2227,11 @@
   .ai-infer-score .ring-wrap{display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; z-index:1;}
   .ai-infer-score .ring-wrap b{font-family:var(--font-num); font-size:22px; color:var(--gold-bright); line-height:1;}
   .ai-infer-score .ring-wrap small{font-size:9px; color:var(--ink-faint); margin-top:2px;}
+  .ai-infer-score .score-scale{position:relative; width:84px; height:4px; margin:0 auto 9px; border-radius:999px; background:rgba(255,255,255,.1);}
+  .ai-infer-score .score-scale .fill{position:absolute; top:0; left:0; height:100%; border-radius:999px; background:var(--gold); width:calc(var(--sc,72)*1%);}
+  .ai-infer-score .score-scale .lab{position:absolute; top:6px; font-size:8.5px; color:var(--ink-faint); font-family:var(--font-num);}
+  .ai-infer-score .score-scale .lab.min{left:0;}
+  .ai-infer-score .score-scale .lab.max{right:0;}
   .ai-infer-score .sl{font-size:10.5px; color:var(--ink-faint); letter-spacing:.4px;}
 
   .ai-infer-grid{display:grid; grid-template-columns:1fr 1fr; gap:26px; padding:20px 0; border-bottom:1px solid var(--border);}
@@ -2560,6 +2565,7 @@
     .ai-infer-summary p{font-size:14.5px;}
     .ai-infer-score{width:100%; display:flex; align-items:center; gap:14px; justify-content:flex-start;}
     .ai-infer-score .ring{margin:0;}
+    .ai-infer-score .score-scale{display:none;}
     .ai-infer-score .sl{text-align:left;}
     .ai-infer-grid{grid-template-columns:1fr; gap:18px;}
     .ai-live-rate{flex-wrap:wrap; align-items:flex-start; gap:8px 10px; padding:12px 14px;}
@@ -2862,6 +2868,7 @@
             </div>
             <div class="ai-infer-score">
               <div class="ring" style="--sc:72;"><div class="ring-wrap"><b>72</b><small>/ 100</small></div></div>
+              <div class="score-scale" style="--sc:72;"><div class="fill"></div><span class="lab min">0</span><span class="lab max">100</span></div>
               <div class="sl">方案適合度評分<br>（中高・需匹配風險承受力）</div>
             </div>
           </div>
@@ -5769,24 +5776,31 @@
     return lo + (v - seg.min) / (seg.max - seg.min) * (hi - lo);
   }
 
-  // 線尾直接標名＋實際數值（用返本身單位：槓桿=倍、IRR=%、淨回報=金額），淨係標實線（融資後），
-  // 避免6條線一齊標太亂；由於融資後3條線到期時一律企喺「相對位置+100」，標籤好大機會疊晒一齊，
-  // 所以仲做咗簡單嘅垂直防疊：由上至下排序後，同上一個標籤距離少於14px就推低，保證個個都睇得到。
+  // 線尾直接標名＋實際數值（用返本身單位：槓桿=倍、IRR=%、淨回報=金額）——實線（融資後）同
+  // 虛線（融資前）一律都標，等業務員唔使hover都即刻讀到前後兩組數字作對比；融資前嘅標籤用
+  // 淡色＋「前」字樣區分，避免同融資後嘅主色標籤混淆。由於融資後3條線到期時一律企喺「相對
+  // 位置+100」，標籤好大機會疊晒一齊，所以仲做咗簡單嘅垂直防疊：由上至下排序後，同上一個
+  // 標籤距離少於minGap就推低，保證個個都睇得到。
   var pmcEndLabelPlugin = {
     id:'pmcEndLabels',
     afterDatasetsDraw(chart){
       var ctx = chart.ctx;
       var labels = [];
       chart.data.datasets.forEach(function(ds, i){
-        if(ds.borderDash || !chart.isDatasetVisible(i)) return;
+        if(!chart.isDatasetVisible(i)) return;
         var meta = chart.getDatasetMeta(i);
         var pt = meta.data[meta.data.length-1];
         if(!pt) return;
         var realV = ds.real[ds.real.length-1];
-        labels.push({ x:pt.x, y:pt.y, text:ds.shortLabel+' '+ds.fmt(realV), color:ds.borderColor });
+        var isBefore = !!ds.borderDash;
+        labels.push({
+          x:pt.x, y:pt.y,
+          text: ds.shortLabel+(isBefore?'(前) ':' ')+ds.fmt(realV),
+          color: ds.borderColor, dim: isBefore
+        });
       });
       labels.sort(function(a,b){ return a.y - b.y; });
-      var minGap = 14;
+      var minGap = 15;
       for(var i=1;i<labels.length;i++){
         if(labels[i].y - labels[i-1].y < minGap) labels[i].y = labels[i-1].y + minGap;
       }
@@ -5795,11 +5809,13 @@
       // （例如「人壽槓桿3」斷咗後面）。而家先量度返實際文字闊度，如果以慣常「線尾右邊8px」
       // 起筆會爆出畫布，就改做靠右對齊、貼住畫布右邊內側畫，確保個標籤永遠完整留喺畫布入面。
       var fontSize = chart.width < 420 ? 10 : 11;
-      ctx.font = '600 '+fontSize+'px "IBM Plex Sans HK", sans-serif';
+      var fontSizeDim = chart.width < 420 ? 9 : 10;
       ctx.textBaseline = 'middle';
       var rightEdge = chart.width - 4;
       labels.forEach(function(l){
+        ctx.font = (l.dim?('500 '+fontSizeDim):('600 '+fontSize))+'px "IBM Plex Sans HK", sans-serif';
         ctx.fillStyle = l.color;
+        ctx.globalAlpha = l.dim ? 0.62 : 1;
         var w = ctx.measureText(l.text).width;
         if(l.x + 8 + w > rightEdge){
           ctx.textAlign = 'right';
@@ -5808,6 +5824,7 @@
           ctx.textAlign = 'left';
           ctx.fillText(l.text, l.x+8, l.y);
         }
+        ctx.globalAlpha = 1;
       });
       ctx.restore();
     }
