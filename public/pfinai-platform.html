@@ -3761,7 +3761,7 @@
 
   .cmp-chartgrid{margin-top:26px; display:grid; grid-template-columns:1fr 1fr; gap:20px;}
   .cmp-chartgrid .chart-card{height:320px; display:flex; flex-direction:column;}
-  .cmp-chartgrid .chart-card h3{font-family:var(--font-display); font-weight:500; font-size:15.5px; margin-bottom:14px;}
+  .cmp-chartgrid .chart-card h3{font-family:var(--font-display); font-weight:500; font-size:15.5px; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
   .cmp-chartgrid .chart-wrap{flex:1; position:relative;}
   .cmp-legend{display:flex; gap:16px; font-size:11px; color:var(--ink-dim); margin-bottom:8px; flex-wrap:wrap;}
   .cmp-legend span{display:inline-flex; align-items:center; gap:6px;}
@@ -3896,11 +3896,11 @@
   <div class="cmp-sechead"><span class="n">3</span>現金價值與回報走勢<sup class="note-ref">3</sup></div>
   <div class="cmp-chartgrid">
     <div class="chart-card">
-      <h3>預計現金價值增長對比</h3>
+      <h3><span class="n fig-n">1</span>預計現金價值增長對比</h3>
       <div class="chart-wrap"><canvas id="chartCompareCV"></canvas></div>
     </div>
     <div class="chart-card">
-      <h3>內部回報率（IRR）對比</h3>
+      <h3><span class="n fig-n">2</span>內部回報率（IRR）對比</h3>
       <div class="chart-wrap"><canvas id="chartCompareIRR"></canvas></div>
     </div>
   </div>
@@ -4156,6 +4156,48 @@
   var CMP_A = { guar:[1000000,680000,780000,860000,950000,1080000,1220000], proj:[1000000,900000,1120000,1460000,1980000,2680000,3620000], irr:[null,1.1,4.2,4.8,5.1,5.3,5.5] };
   var CMP_B = { guar:[1000000,730000,820000,930000,1050000,1180000,1330000], proj:[1000000,870000,1050000,1380000,1850000,2460000,3260000], irr:[null,0.6,3.8,4.3,4.7,4.9,5.1] };
 
+  // 跟效益分析「人壽槓桿/IRR/淨回報」組合圖同一套做法：喺線尾直接標出實際數值，
+  // 等業務員唔使hover都即刻讀到兩個產品嘅最終數字差距係幾多；保證值（虛線）用
+  // 淡色區分，避免同預計總值（實線）混淆。有簡單垂直防疊，保證標籤個個睇得到。
+  function cmpEndLabelPlugin(formatVal){
+    return {
+      id:'cmpEndLabels',
+      afterDatasetsDraw(chart){
+        var ctx = chart.ctx;
+        var labels = [];
+        chart.data.datasets.forEach(function(ds, i){
+          if(!chart.isDatasetVisible(i)) return;
+          var meta = chart.getDatasetMeta(i);
+          var pt = meta.data[meta.data.length-1];
+          if(!pt) return;
+          var val = ds.data[ds.data.length-1];
+          if(val===null || val===undefined) return;
+          var isDim = !!ds.borderDash;
+          labels.push({ x:pt.x, y:pt.y, text:(ds.shortTag||'')+' '+formatVal(val), color:ds.borderColor, dim:isDim });
+        });
+        labels.sort(function(a,b){ return a.y - b.y; });
+        var minGap = 13;
+        for(var i=1;i<labels.length;i++){
+          if(labels[i].y - labels[i-1].y < minGap) labels[i].y = labels[i-1].y + minGap;
+        }
+        ctx.save();
+        var fontSize = chart.width < 380 ? 9 : 10;
+        ctx.textBaseline = 'middle';
+        var rightEdge = chart.width - 4;
+        labels.forEach(function(l){
+          ctx.font = (l.dim?'500 ':'600 ')+fontSize+'px "IBM Plex Sans HK", sans-serif';
+          ctx.fillStyle = l.color;
+          ctx.globalAlpha = l.dim ? 0.65 : 1;
+          var w = ctx.measureText(l.text).width;
+          if(l.x + 10 + w > rightEdge){ ctx.textAlign = 'right'; ctx.fillText(l.text, rightEdge, l.y); }
+          else { ctx.textAlign = 'left'; ctx.fillText(l.text, l.x+10, l.y); }
+          ctx.globalAlpha = 1;
+        });
+        ctx.restore();
+      }
+    };
+  }
+
   function renderCompareCVChart(){
     try{
     var ctx = document.getElementById('chartCompareCV'); if(!ctx) return;
@@ -4164,14 +4206,16 @@
       type:'line',
       data:{ labels: CMP_YEARS.map(function(t){ return '第'+t+'年'; }),
         datasets:[
-          { label:'產品A · 預計總值', data:CMP_A.proj, borderColor:'#5C8DB3', backgroundColor:'rgba(92,141,179,.12)', fill:true, tension:.3, borderWidth:2.4, pointRadius:0 },
-          { label:'產品A · 保證值', data:CMP_A.guar, borderColor:'#5C8DB3', borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false },
-          { label:'產品B · 預計總值', data:CMP_B.proj, borderColor:'#C9A869', backgroundColor:'rgba(201,168,105,.12)', fill:true, tension:.3, borderWidth:2.4, pointRadius:0 },
-          { label:'產品B · 保證值', data:CMP_B.guar, borderColor:'#C9A869', borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false }
+          { label:'產品A · 預計總值', shortTag:'A', data:CMP_A.proj, borderColor:'#5C8DB3', backgroundColor:'rgba(92,141,179,.12)', fill:true, tension:.3, borderWidth:2.4, pointRadius:0 },
+          { label:'產品A · 保證值', shortTag:'A(保證)', data:CMP_A.guar, borderColor:'#5C8DB3', borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false },
+          { label:'產品B · 預計總值', shortTag:'B', data:CMP_B.proj, borderColor:'#C9A869', backgroundColor:'rgba(201,168,105,.12)', fill:true, tension:.3, borderWidth:2.4, pointRadius:0 },
+          { label:'產品B · 保證值', shortTag:'B(保證)', data:CMP_B.guar, borderColor:'#C9A869', borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false }
         ]
       },
+      plugins:[cmpEndLabelPlugin(function(v){ return 'US$'+(v/1e6).toFixed(2)+'M'; })],
       options:{
         responsive:true, maintainAspectRatio:false,
+        layout:{ padding:{ right: 50 } },
         plugins:{ legend:{ display:false },
           tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
             callbacks:{ label:function(c){ return c.dataset.label+'：US$'+c.parsed.y.toLocaleString(); } } } },
@@ -4188,16 +4232,22 @@
     try{
     var ctx = document.getElementById('chartCompareIRR'); if(!ctx) return;
     var p = cp();
+    // 最後一個數據點已經有線尾文字標籤顯示實際數值，呢個波子marker會直接疊埋標籤文字，
+    // 所以最後一點唔畫波子（其餘年度維持原本pointRadius:3），避免圖與字互相遮擋。
+    var lastIdx = CMP_YEARS.length - 1;
+    function cmpPtR(ctx2){ return ctx2.dataIndex === lastIdx ? 0 : 3; }
     charts.compareIRR = new Chart(ctx, {
       type:'line',
       data:{ labels: CMP_YEARS.map(function(t){ return '第'+t+'年'; }),
         datasets:[
-          { label:'產品A · IRR（預計）', data:CMP_A.irr, borderColor:'#5C8DB3', borderWidth:2.6, pointRadius:3, pointBackgroundColor:'#5C8DB3', tension:.3, spanGaps:true },
-          { label:'產品B · IRR（預計）', data:CMP_B.irr, borderColor:'#C9A869', borderWidth:2.6, pointRadius:3, pointBackgroundColor:'#C9A869', tension:.3, spanGaps:true }
+          { label:'產品A · IRR（預計）', shortTag:'A', data:CMP_A.irr, borderColor:'#5C8DB3', borderWidth:2.6, pointRadius:cmpPtR, pointBackgroundColor:'#5C8DB3', tension:.3, spanGaps:true },
+          { label:'產品B · IRR（預計）', shortTag:'B', data:CMP_B.irr, borderColor:'#C9A869', borderWidth:2.6, pointRadius:cmpPtR, pointBackgroundColor:'#C9A869', tension:.3, spanGaps:true }
         ]
       },
+      plugins:[cmpEndLabelPlugin(function(v){ return v+'%'; })],
       options:{
         responsive:true, maintainAspectRatio:false,
+        layout:{ padding:{ right: 46 } },
         plugins:{ legend:{ display:false },
           tooltip:{ backgroundColor:p.tooltipBg, borderColor:p.tooltipBorder, borderWidth:1, titleColor:p.tooltipTitle, bodyColor:p.tooltipBody, padding:10,
             callbacks:{ label:function(c){ return c.dataset.label+'：'+c.parsed.y+'%'; } } } },
